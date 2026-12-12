@@ -61,7 +61,13 @@
     <!-- Tempo & Tone: one strip of controls. The knobs are a low-pass filter's cutoff and
          resonance, and they shape the sound and the colors together. -->
     <section class="block">
-      <div class="label"><span data-i18n="tempoTone">Tempo &amp; Tone</span></div>
+      <div class="label label-row">
+        <span data-i18n="tempoTone">Tempo &amp; Tone</span>
+        <!-- Voice: opens the drawer below. -->
+        <button id="voice-open" class="voice-chip" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="voice-drawer" data-i18n-label="voiceOpen">
+          <span aria-hidden="true">♪</span><span id="voice-name">Soft</span>
+        </button>
+      </div>
       <div class="strip">
         <!-- Tempo: hold to keep changing, Shift for steps of 10. -->
         <div class="module module-tempo" role="group" data-i18n-label="tempo">
@@ -96,7 +102,6 @@
 
     <!-- Output: everything the settings above produce. Sunk into the panel to set it apart. -->
     <section class="output" data-i18n-label="output">
-      <div class="label output-label"><span data-i18n="output">Output</span></div>
       <!-- A blurry 90s monitor (after the green screen in Diary 2096): what is sounding right now. -->
       <section class="display" data-screen="grey" aria-live="polite">
         <div class="display-row">
@@ -122,6 +127,19 @@
         </button>
       </div>
     </section>
+
+    <!-- Voice drawer: slides up from the bottom; sound only. -->
+    <div id="voice-drawer" class="drawer">
+      <div class="drawer-scrim" data-close></div>
+      <div class="drawer-sheet" role="dialog" aria-modal="true" aria-labelledby="voice-title">
+        <div class="drawer-head">
+          <h2 id="voice-title" class="drawer-title" data-i18n="voice">Voice</h2>
+          <button class="drawer-close" type="button" data-close data-i18n-label="close">×</button>
+        </div>
+        <div id="voice-list" class="voice-list" role="radiogroup" aria-labelledby="voice-title"></div>
+        <p class="help" data-i18n="voiceNote"></p>
+      </div>
+    </div>
 
     <footer class="footer">
       <p id="status" class="status"></p>

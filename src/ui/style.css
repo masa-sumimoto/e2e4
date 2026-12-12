@@ -140,6 +140,46 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .guide-brand-swatch { width: 28px; height: 28px; border-radius: 4px; background: var(--accent); }
 .guide-brand code { font: 11px var(--mono); color: var(--muted); }
 
+/* ---- Voice chip and drawer ---- */
+.label-row { display: flex; justify-content: space-between; align-items: center; }
+.label-row .voice-chip { margin: -4px 0; } /* keep the label's line height */
+.voice-chip {
+  display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 9px; border: 0; border-radius: 3px;
+  background: var(--panel); color: var(--muted); cursor: pointer; font: 500 10px var(--mono); letter-spacing: 0.04em;
+  transition: color 0.15s, background 0.15s;
+}
+.voice-chip:hover, .voice-chip[aria-expanded='true'] { color: var(--text); background: var(--raise); }
+.drawer { position: fixed; inset: 0; z-index: 10; visibility: hidden; pointer-events: none; transition: visibility 0s linear 0.25s; }
+.drawer.open { visibility: visible; pointer-events: auto; transition: none; }
+.drawer-scrim { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.45); opacity: 0; transition: opacity 0.2s; }
+.drawer.open .drawer-scrim { opacity: 1; }
+.drawer-sheet {
+  position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 16px 16px;
+  background: #2c2c2f; border-radius: 10px 10px 0 0; box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.4);
+  transform: translateY(100%); transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.drawer.open .drawer-sheet { transform: none; }
+.drawer-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.drawer-title { margin: 0; font-size: 13px; font-weight: 600; }
+.drawer-close {
+  width: 24px; height: 24px; padding: 0; border: 0; border-radius: var(--r); background: var(--panel);
+  color: var(--muted); cursor: pointer; font: 600 11px/1 var(--mono);
+}
+.drawer-close:hover { color: var(--text); background: var(--raise); }
+.voice-list { display: grid; gap: 6px; margin-bottom: 8px; }
+.voice-option {
+  display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 0; border-radius: var(--r);
+  background: var(--panel); color: var(--text); text-align: left; cursor: pointer; transition: background 0.15s;
+}
+.voice-option:hover { background: var(--raise); }
+.voice-option[aria-checked='true'] { background: var(--raise); }
+.voice-wave { flex: none; width: 28px; height: 18px; fill: none; stroke: var(--muted); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.voice-option[aria-checked='true'] .voice-wave { stroke: var(--accent); } /* the selected voice is "lit" */
+.voice-words { display: flex; flex-direction: column; min-width: 0; }
+.voice-words strong { font-size: 12px; font-weight: 600; }
+.voice-words span { font-size: 10.5px; color: var(--faint); }
+.drawer .help { margin: 0; }
+
 /* ---- Tempo & Tone strip: three modules on one panel, like a synth's control row ---- */
 /* user-select: none — double-clicking a knob (reset) or tapping + quickly must not
    select the numbers as text. */
@@ -180,12 +220,10 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 
 /* ---- Output: a recessed area holding everything the settings produce ---- */
 .output {
-  margin: 4px -6px 16px; padding: 10px 10px 12px; border-radius: 7px;
+  margin: 4px -6px 16px; padding: 10px; border-radius: 7px;
   background: rgba(0, 0, 0, 0.2);
   box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.25);
 }
-.output-label { font: 9px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--faint); }
-.output-label sup { color: var(--faint); }
 .output .display { margin-bottom: 10px; }
 
 /* ---- Display ----
@@ -231,7 +269,10 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 /* Layer 2: shaded corners. */
 .display::after {
   content: ''; position: absolute; inset: 0; pointer-events: none;
-  box-shadow: inset 28px 28px 36px var(--burn), inset -28px -28px 44px var(--burn);
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.28), /* the screen sits a little below the panel */
+    inset 0 -1px 0 rgba(255, 255, 255, 0.3), /* a soft lip of light along the bottom edge */
+    inset 28px 28px 36px var(--burn), inset -28px -28px 44px var(--burn);
 }
 @keyframes drift {
   0% { background-position: 100% 100%; }

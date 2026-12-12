@@ -1,8 +1,8 @@
-import { chordToMidi, midiToHz } from '../shared/notes'
 import { NEUTRAL_TONE, cutoffHz, resonanceMakeup, resonanceQ, type Tone } from '../shared/tone'
 import { DEFAULT_SPACE, REVERB_SECONDS, echoSeconds, spaceMix } from '../shared/space'
 import { DEFAULT_BPM } from '../shared/tempo'
 import type { Chord } from '../shared/types'
+import { DEFAULT_VOICE, scheduleChord, type Voice } from './voices'
 
 /**
  * A tiny chord synth on Web Audio.
@@ -31,6 +31,7 @@ export class ChordSynth {
   private echoReturn: GainNode | null = null
   private space = DEFAULT_SPACE
   private bpm = DEFAULT_BPM
+  private voice: Voice = DEFAULT_VOICE
 
   get state(): AudioContextState | 'off' {
     return this.ctx && !this.muted ? this.ctx.state : 'off'
@@ -76,6 +77,11 @@ export class ChordSynth {
     set(this.filter.frequency, cutoffHz(this.tone.cutoff))
     set(this.filter.Q, resonanceQ(this.tone.resonance))
     set(this.makeup.gain, resonanceMakeup(this.tone.resonance))
+  }
+
+  /** Voice: which instrument sounds the chords (sound only). */
+  setVoice(voice: Voice): void {
+    this.voice = voice
   }
 
   /** SPACE (0..1): reverb and echo amount. Sound only. */
@@ -153,26 +159,8 @@ export class ChordSynth {
     }
     if (ctx.state !== 'running') return false
 
-    const now = ctx.currentTime
-    const master = ctx.createGain()
-    master.gain.setValueAtTime(0.0001, now)
-    master.gain.exponentialRampToValueAtTime(PEAK, now + 0.03)
     const ring = Math.max(0.4, Math.min(2.2, ringSec))
-    master.gain.exponentialRampToValueAtTime(0.0001, now + ring)
-    master.connect(this.filter ?? ctx.destination)
-
-    chordToMidi(chord).forEach((midi, i) => {
-      const osc = ctx.createOscillator()
-      osc.type = i === 0 ? 'sine' : 'triangle' // round bass, soft upper voices
-      osc.frequency.value = midiToHz(midi)
-      const gain = ctx.createGain()
-      gain.gain.value = i === 0 ? 0.55 : 0.24
-      osc.connect(gain)
-      gain.connect(master)
-      const start = now + i * 0.022 // a slight strum
-      osc.start(start)
-      osc.stop(now + ring + 0.1)
-    })
+    scheduleChord(ctx, this.filter ?? ctx.destination, chord, this.voice, ctx.currentTime, ring, PEAK)
     return true
   }
 }

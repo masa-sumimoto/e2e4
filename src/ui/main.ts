@@ -9,6 +9,7 @@ import { DEFAULT_SPACE } from '../shared/space'
 import type { Chord, ChordToken } from '../shared/types'
 import { ChordSynth } from './audio'
 import { renderGuide } from './guide'
+import { DEFAULT_VOICE, VOICES, type Voice } from './voices'
 
 const post = (message: UiToCode) => parent.postMessage({ pluginMessage: message }, '*')
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
@@ -18,6 +19,10 @@ const els = {
   displayChord: $<HTMLDivElement>('display-chord'),
   displayChip: $<HTMLSpanElement>('display-chip'),
   guideToggle: $<HTMLButtonElement>('guide-toggle'),
+  voiceOpen: $<HTMLButtonElement>('voice-open'),
+  voiceName: $<HTMLSpanElement>('voice-name'),
+  voiceDrawer: $<HTMLDivElement>('voice-drawer'),
+  voiceList: $<HTMLDivElement>('voice-list'),
   guideBody: $<HTMLDivElement>('guide-body'),
   cutoff: $<HTMLDivElement>('cutoff'),
   resonance: $<HTMLDivElement>('resonance'),
@@ -53,6 +58,7 @@ let soundMuted = true
 let bpm = DEFAULT_BPM
 let tone: Tone = NEUTRAL_TONE
 let space = DEFAULT_SPACE // sound only
+let voice: Voice = DEFAULT_VOICE // sound only
 let screenChord: Chord | null = null // the chord on the monitor, for repainting its chip
 
 // ---- Language ----
@@ -91,6 +97,7 @@ function setLang(next: Lang, save: boolean): void {
   })
   applyStaticText()
   showGuideState()
+  showVoice()
   render()
   showSeqState()
   showSoundState()
@@ -530,6 +537,56 @@ function setGuide(open: boolean): void {
 els.guideToggle.addEventListener('click', () => setGuide(!guideOpen))
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && guideOpen) setGuide(false)
+})
+
+// ---- Voice (drawer) ----
+
+const VOICE_TEXT: Record<Voice, { name: MessageKey; desc: MessageKey; wave: string }> = {
+  soft: { name: 'voiceSoft', desc: 'voiceSoftDesc', wave: 'M2 13 L7 5 L12 13 L17 5 L22 13 L26 9' }, // triangle
+  pad: { name: 'voicePad', desc: 'voicePadDesc', wave: 'M2 13 L9 5 L9 13 L16 5 L16 13 L23 5 L23 13' }, // saw
+  bell: { name: 'voiceBell', desc: 'voiceBellDesc', wave: 'M2 9 Q4 1 6 9 Q8 16 10 9 Q12 4 14 9 Q16 12 18 9 Q20 7 22 9 L26 9' }, // a ring that fades
+}
+
+function showVoice(): void {
+  els.voiceName.textContent = t(VOICE_TEXT[voice].name)
+  els.voiceList.replaceChildren(
+    ...VOICES.map((v) => {
+      const option = document.createElement('button')
+      option.type = 'button'
+      option.className = 'voice-option'
+      option.setAttribute('role', 'radio')
+      option.setAttribute('aria-checked', String(v === voice))
+      option.dataset.voice = v
+      option.innerHTML = `<svg class="voice-wave" viewBox="0 0 28 18" aria-hidden="true"><path d="${VOICE_TEXT[v].wave}"/></svg><span class="voice-words"><strong></strong><span></span></span>`
+      option.querySelector('strong')!.textContent = t(VOICE_TEXT[v].name)
+      option.querySelector('.voice-words span')!.textContent = t(VOICE_TEXT[v].desc)
+      option.addEventListener('click', () => setVoice(v, true))
+      return option
+    }),
+  )
+}
+
+/** Picking a voice plays a short preview (when sound is on), so the choice is heard at once. */
+function setVoice(next: Voice, preview: boolean): void {
+  voice = next
+  synth.setVoice(voice)
+  showVoice()
+  els.voiceList.querySelector<HTMLElement>(`[data-voice="${voice}"]`)?.focus()
+  const sample = screenChord ?? validChords()[0]
+  if (preview && !soundMuted && sample) void synth.play(sample)
+}
+
+function setDrawer(open: boolean): void {
+  els.voiceDrawer.classList.toggle('open', open)
+  els.voiceOpen.setAttribute('aria-expanded', String(open))
+  if (open) els.voiceList.querySelector<HTMLElement>('[aria-checked="true"]')?.focus()
+  else els.voiceOpen.focus()
+}
+
+els.voiceOpen.addEventListener('click', () => setDrawer(true))
+els.voiceDrawer.querySelectorAll('[data-close]').forEach((el) => el.addEventListener('click', () => setDrawer(false)))
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && els.voiceDrawer.classList.contains('open')) setDrawer(false)
 })
 
 // ---- Create ----
