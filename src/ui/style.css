@@ -1,23 +1,31 @@
-/* e2e4 panel: a small piece of music hardware. Always dark, whatever the editor theme. */
+/* e2e4 panel: a small piece of music hardware with a matte finish. Always dark,
+   whatever the editor theme. Surfaces are told apart by tone, not by outlines,
+   and nothing glows except the monitor. */
 :root {
-  --bg: #0c0c0d;
-  --panel: #141416;
-  --screen: #070708;
-  --line: #26262a;
-  --line-strong: #3a3a40;
-  --text: #ededf0;
-  --muted: #8a8a92;
-  --faint: #4d4d54;
+  --bg: #262628;
+  --panel: #2f2f32; /* a raised surface: inputs, buttons, switches */
+  --raise: #3b3b3f; /* hover, and the selected option */
+  --line: rgba(255, 255, 255, 0.07);
+  --line-strong: rgba(255, 255, 255, 0.12);
+  --text: #e4e4e7;
+  --muted: #9b9ba2;
+  --faint: #66666d;
   --accent: #ee22ee; /* #e2e4 read as #RGBA -> #ee22ee */
   --accent-soft: rgba(238, 34, 238, 0.27); /* ...at its own 27% alpha */
   --danger: #ff5f57;
-  --r: 8px;
+  --r: 5px;
   --font: Inter, ui-sans-serif, system-ui, -apple-system, 'Helvetica Neue', 'Hiragino Sans', 'Noto Sans JP', sans-serif;
   --mono: 'JetBrains Mono', 'SF Mono', ui-monospace, Menlo, monospace;
 }
 
 * { box-sizing: border-box; }
-html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font: 12px/1.5 var(--font); -webkit-font-smoothing: antialiased; }
+html, body { margin: 0; padding: 0; color: var(--text); font: 12px/1.5 var(--font); -webkit-font-smoothing: antialiased; }
+/* A faint dot grid, like the printed grid on a hardware panel. */
+html {
+  background-color: var(--bg);
+  background-image: radial-gradient(rgba(255, 255, 255, 0.05) 0.8px, transparent 1.2px);
+  background-size: 10px 10px;
+}
 button { font: inherit; color: inherit; }
 button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 #root { padding: 14px 16px 0; }
@@ -27,19 +35,19 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
 .brand { display: flex; align-items: baseline; }
 .brand .hash { font: 600 9px/1 var(--mono); color: var(--accent); align-self: flex-start; margin: 1px 1px 0 0; }
-.brand .name { font-size: 17px; font-weight: 700; letter-spacing: -0.01em; }
+.brand .name { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
 .brand .ver { margin-left: 8px; font: 10px var(--mono); color: var(--faint); }
 
 .top-actions { display: flex; align-items: center; gap: 10px; }
 
 /* Language: a quiet two-way switch in mono, so it reads like a label printed on the device. */
-.lang { display: inline-flex; gap: 2px; padding: 2px; border-radius: 999px; border: 1px solid var(--line); }
+.lang { display: inline-flex; gap: 2px; padding: 2px; border-radius: var(--r); background: var(--panel); }
 .lang button {
-  height: 20px; padding: 0 7px; border: 0; border-radius: 999px; background: transparent; cursor: pointer;
+  height: 20px; padding: 0 7px; border: 0; border-radius: 3px; background: transparent; cursor: pointer;
   font: 600 9px var(--mono); letter-spacing: 0.08em; color: var(--faint); transition: color 0.15s, background 0.15s;
 }
 .lang button:hover { color: var(--muted); }
-.lang button[aria-pressed='true'] { background: var(--line-strong); color: var(--text); }
+.lang button[aria-pressed='true'] { background: var(--raise); color: var(--text); }
 
 /* Sound switch: off = calling for attention, on = lit like an LED. */
 .sound {
@@ -54,7 +62,6 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .sound .mute-gap { stroke: var(--bg); stroke-width: 4.6; }
 .sound[aria-pressed='true'] {
   animation: none; background: var(--accent); border-color: var(--accent); color: var(--bg);
-  box-shadow: 0 0 14px var(--accent-soft), 0 0 2px var(--accent);
 }
 .sound[aria-pressed='true'] .waves { display: inline; }
 .sound[aria-pressed='true'] .mute { display: none; }
@@ -83,10 +90,10 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .display {
   --phosphor: #142403;
   position: relative; isolation: isolate; overflow: hidden;
-  margin-bottom: 16px; padding: 13px 14px 11px; border-radius: 8px;
+  margin-bottom: 16px; padding: 13px 14px 11px; border-radius: 6px;
   background: rgb(47, 222, 120);
   color: var(--phosphor);
-  box-shadow: 0 0 0 1px #08200f, 0 0 22px rgba(47, 222, 120, 0.16); /* the screen glows onto the panel */
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35); /* set into the panel, not glowing onto it */
 }
 /* Layer 1: a soft radial bleed that drifts slowly, like an old tube warming up. */
 .display::before {
@@ -145,7 +152,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 }
 
 /* ---- Labels ---- */
-.label { display: flex; align-items: baseline; margin-bottom: 7px; font-size: 11px; font-weight: 600; letter-spacing: 0.01em; }
+.label { display: flex; align-items: baseline; margin-bottom: 7px; font-size: 11px; font-weight: 500; letter-spacing: 0.01em; }
 .label .num { margin-right: 8px; font: 10px var(--mono); color: var(--faint); }
 .label sup { margin-left: 2px; font: 9px var(--mono); color: var(--muted); }
 
@@ -153,15 +160,16 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .input-row { display: flex; gap: 6px; }
 .input {
   flex: 1; min-width: 0; padding: 9px 11px; border-radius: var(--r);
-  background: var(--panel); border: 1px solid var(--line); color: var(--text);
-  font: 13px/1.4 var(--mono); outline: none; transition: border-color 0.15s, box-shadow 0.15s;
+  background: var(--panel); border: 0; color: var(--text);
+  font: 13px/1.4 var(--mono); outline: none; transition: background 0.15s, box-shadow 0.15s;
 }
-.input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.input::placeholder { color: var(--faint); }
+.input:focus { background: var(--raise); box-shadow: inset 0 -1.5px 0 var(--accent); }
 .icon-btn {
-  flex: none; width: 38px; border-radius: var(--r); border: 1px solid var(--line); background: var(--panel);
-  color: var(--muted); cursor: pointer; padding: 8px; transition: color 0.15s, border-color 0.15s, transform 0.1s;
+  flex: none; width: 38px; border-radius: var(--r); border: 0; background: var(--panel);
+  color: var(--muted); cursor: pointer; padding: 8px; transition: color 0.15s, background 0.15s, transform 0.1s;
 }
-.icon-btn:hover { color: var(--text); border-color: var(--line-strong); }
+.icon-btn:hover { color: var(--text); background: var(--raise); }
 .icon-btn:active { transform: scale(0.94); }
 .icon-btn svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.6; }
 .icon-btn svg circle { fill: currentColor; stroke: none; }
@@ -173,7 +181,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 /* ---- Step pads: a 4-column sequencer grid ---- */
 .pads { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .pad {
-  position: relative; aspect-ratio: 1; border-radius: 6px; border: 0; padding: 0; cursor: pointer;
+  position: relative; aspect-ratio: 1; border-radius: 4px; border: 0; padding: 0; cursor: pointer;
   transition: transform 0.07s ease-out, filter 0.15s;
 }
 .pad:hover { filter: brightness(1.08); }
@@ -183,46 +191,48 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
   position: absolute; top: 7px; right: 7px; width: 6px; height: 6px; border-radius: 50%;
   background: rgba(0, 0, 0, 0.35); transition: background 0.1s, box-shadow 0.1s;
 }
-.pad.hit .led, .pad.current .led { background: #fff; box-shadow: 0 0 6px #fff, 0 0 12px var(--accent); }
-.pad .chord { position: absolute; left: 7px; bottom: 6px; font-size: 12px; font-weight: 700; letter-spacing: -0.01em; }
+.pad.hit .led, .pad.current .led { background: #fff; }
+.pad .chord { position: absolute; left: 7px; bottom: 6px; font-size: 12px; font-weight: 600; letter-spacing: -0.01em; }
 .pad.invalid { background: transparent; border: 1px dashed var(--danger); color: var(--danger); cursor: default; }
 .pad.invalid:hover { filter: none; }
 .pad.invalid .chord { font: 10px var(--mono); }
-.pad.empty { background: transparent; border: 1px solid var(--line); cursor: default; }
+.pad.empty { background: rgba(255, 255, 255, 0.025); cursor: default; }
 .pad.empty .step { color: var(--faint); opacity: 1; }
 
 /* ---- Transport ---- */
 .transport { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
 .pill {
-  display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 14px; border-radius: 999px;
-  border: 1px solid var(--line-strong); background: var(--panel); cursor: pointer; font-size: 12px; font-weight: 600;
-  transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+  display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 14px; border-radius: var(--r);
+  border: 0; background: var(--panel); cursor: pointer; font-size: 12px; font-weight: 500;
+  transition: background 0.15s, opacity 0.15s;
 }
-.pill:hover { border-color: var(--muted); }
+.pill:hover { background: var(--raise); }
 /* Tempo stepper */
-.tempo { display: inline-flex; align-items: center; height: 32px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--panel); }
+.tempo { display: inline-flex; align-items: center; height: 32px; border-radius: var(--r); background: var(--panel); }
 .tempo-btn {
   width: 30px; height: 100%; border: 0; background: transparent; color: var(--muted); cursor: pointer;
-  font: 500 15px/1 var(--font); border-radius: 999px; user-select: none; transition: color 0.15s;
+  font: 400 15px/1 var(--font); border-radius: var(--r); user-select: none; transition: color 0.15s, background 0.15s;
 }
-.tempo-btn:hover { color: var(--text); }
+.tempo-btn:hover { color: var(--text); background: var(--raise); }
 .tempo-btn:active { color: var(--accent); }
-.tempo-value { display: inline-flex; align-items: baseline; gap: 4px; min-width: 62px; justify-content: center; font: 600 13px var(--mono); font-variant-numeric: tabular-nums; }
+.tempo-btn:disabled { color: var(--faint); background: transparent; cursor: default; }
+.tempo-value { display: inline-flex; align-items: baseline; gap: 4px; min-width: 62px; justify-content: center; font: 500 13px var(--mono); font-variant-numeric: tabular-nums; }
 .tempo-unit { font-size: 9px; font-weight: 400; letter-spacing: 0.08em; color: var(--faint); }
 .seq-icon { width: 0; height: 0; border-style: solid; border-width: 5px 0 5px 8px; border-color: transparent transparent transparent currentColor; }
 /* Fixed width, so the tempo control beside it does not jump when Play becomes Stop. */
 #seq { min-width: 124px; justify-content: center; }
-#seq[aria-pressed='true'] { border-color: var(--accent); }
+#seq[aria-pressed='true'] { background: var(--raise); }
 #seq[aria-pressed='true'] .seq-icon { width: 9px; height: 9px; border: 0; border-radius: 1.5px; background: var(--accent); }
 
 .segmented.wide { display: flex; }
 .segmented.wide button { flex: 1; }
-.segmented { display: inline-flex; align-items: center; padding: 3px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); }
+.segmented { display: inline-flex; align-items: center; padding: 3px; border-radius: var(--r); background: var(--panel); }
 .segmented button {
-  height: 24px; padding: 0 11px; border-radius: 999px; border: 0; background: transparent; color: var(--muted);
-  cursor: pointer; font-size: 11px; font-weight: 600; transition: background 0.15s, color 0.15s;
+  height: 26px; padding: 0 11px; border-radius: 3px; border: 0; background: transparent; color: var(--muted);
+  cursor: pointer; font-size: 11px; font-weight: 500; transition: background 0.15s, color 0.15s;
 }
-.segmented button[aria-pressed='true'] { background: var(--text); color: var(--bg); }
+.segmented button:hover { color: var(--text); }
+.segmented button[aria-pressed='true'] { background: var(--raise); color: var(--text); }
 
 /* Japanese runs wider: keep controls on one line. */
 .pill, .segmented button, .lang button { white-space: nowrap; }
@@ -231,7 +241,9 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 /* ---- Footer ---- */
 .footer { display: flex; align-items: center; gap: 12px; margin: 0 -16px; padding: 12px 16px 14px; border-top: 1px solid var(--line); }
 .status { flex: 1; margin: 0; font-size: 11px; color: var(--muted); }
-.pill.primary { background: var(--text); border-color: var(--text); color: var(--bg); }
+.footer { background: rgba(0, 0, 0, 0.12); }
+.pill.primary { background: var(--text); color: #1c1c1e; font-weight: 600; }
+.pill.primary:hover { background: #fff; }
 .pill.primary .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
 .pill.primary:disabled { opacity: 0.3; cursor: default; }
 
