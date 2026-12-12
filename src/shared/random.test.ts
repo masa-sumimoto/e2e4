@@ -21,7 +21,8 @@ describe('randomProgression', () => {
     // mode: major, tonic: C, pattern: first, sevenths: no
     expect(randomProgression(sequence(0, 0, 0, 0.9))).toEqual({
       text: 'C G Am F',
-      key: 'C major',
+      tonic: 'C',
+      mode: 'major',
       pattern: 'I–V–vi–IV',
     })
   })
@@ -30,7 +31,8 @@ describe('randomProgression', () => {
     // mode: minor (0.9), tonic: A (9/12), pattern: first, sevenths: yes
     expect(randomProgression(sequence(0.9, 9 / 12, 0, 0.1))).toEqual({
       text: 'Am7 Fmaj7 Cmaj7 G7',
-      key: 'A minor',
+      tonic: 'A',
+      mode: 'minor',
       pattern: 'i–VI–III–VII',
     })
   })

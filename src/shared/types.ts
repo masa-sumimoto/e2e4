@@ -18,4 +18,9 @@ export type Chord = {
 /** Result of parsing one token of a progression. */
 export type ChordToken =
   | { ok: true; token: string; chord: Chord }
-  | { ok: false; token: string; reason: string }
+  | { ok: false; token: string; error: ChordError }
+
+/** Why a token failed, as a code; the UI turns it into words in the chosen language. */
+export type ChordError =
+  | { code: 'no-root' }
+  | { code: 'unknown-quality'; suffix: string }

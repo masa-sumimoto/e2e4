@@ -3,7 +3,7 @@ import type { Quality } from './types'
 /** Returns a number in [0, 1). Injected so tests can be deterministic. */
 export type Rng = () => number
 
-type Mode = 'major' | 'minor'
+export type Mode = 'major' | 'minor'
 
 type Pattern = { name: string; degrees: number[] }
 
@@ -53,7 +53,8 @@ const FLAT_MAJOR_KEYS = new Set([5, 10, 3, 8, 1])
 
 export type RandomProgression = {
   text: string // e.g. "Am7 Fmaj7 Cmaj7 G7" — goes straight into the input
-  key: string // e.g. "A minor"
+  tonic: string // e.g. "A" (spelled to match the chords)
+  mode: Mode // the UI words it ("A minor" / "A マイナー")
   pattern: string // e.g. "i–VI–III–VII"
 }
 
@@ -75,5 +76,5 @@ export function randomProgression(rng: Rng = Math.random): RandomProgression {
     return names[root] + SUFFIX[quality]
   })
 
-  return { text: chords.join(' '), key: `${names[tonic]} ${mode}`, pattern: pattern.name }
+  return { text: chords.join(' '), tonic: names[tonic], mode, pattern: pattern.name }
 }

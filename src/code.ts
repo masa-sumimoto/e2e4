@@ -2,7 +2,8 @@
 // Web Audio lives in the UI iframe; the two talk through postMessage.
 
 import { chordToRgb, labelColorFor } from './shared/color'
-import { SWATCH_KEY, SWATCH_VERSION, type CodeToUi, type StoredChord, type UiToCode } from './shared/messages'
+import { isLang } from './shared/i18n'
+import { LANG_KEY, SWATCH_KEY, SWATCH_VERSION, type CodeToUi, type StoredChord, type UiToCode } from './shared/messages'
 import { MAX_CHORDS } from './shared/parse'
 import type { Chord } from './shared/types'
 
@@ -55,7 +56,7 @@ function createSwatch(chord: Chord, withLabel: boolean): FrameNode {
 async function createSwatches(chords: Chord[], source: string): Promise<void> {
   const list = chords.slice(0, MAX_CHORDS)
   if (list.length === 0) {
-    post({ type: 'status', text: 'Type a chord progression first.' })
+    post({ type: 'status', key: 'statusNeedProgression' })
     return
   }
   const withLabel = await loadLabelFont()
@@ -79,8 +80,7 @@ async function createSwatches(chords: Chord[], source: string): Promise<void> {
   frame.setRelaunchData({ play: 'Play these chord swatches' })
   figma.viewport.scrollAndZoomIntoView([frame])
 
-  const note = withLabel ? '' : ' (Inter was unavailable, so labels were skipped.)'
-  post({ type: 'status', text: `Created ${list.length} swatches. Select one to hear it.${note}` })
+  post({ type: 'status', key: withLabel ? 'statusCreated' : 'statusCreatedNoLabels', params: { n: list.length } })
 }
 
 // ---- Selection -> sound ----
@@ -100,8 +100,9 @@ function findChord(node: BaseNode | null): { chord: Chord; swatch: SceneNode } |
   return null
 }
 
-// selectionchange only fires when the selection changes, so re-clicking the
-// selected swatch is silent. Play mode releases the selection after each hit.
+// Swatch mode. Default: swatches are ordinary layers and stay silent.
+// Play: selecting a swatch plays it, and the selection is released after each hit,
+// because selectionchange only fires on a change (re-clicking would be silent).
 let playMode = false
 let releaseTimer: number | null = null
 
@@ -116,10 +117,11 @@ function releaseSelection(): void {
 function onSelectionChange(): void {
   const selection = figma.currentPage.selection
   if (selection.length !== 1) return
+  if (!playMode) return // Default mode: editing, no sound
   const found = findChord(selection[0])
   if (!found) return
   post({ type: 'play', chord: found.chord, trigger: 'selection' })
-  if (playMode) releaseSelection()
+  releaseSelection()
 }
 
 // ---- Boot ----
@@ -127,6 +129,12 @@ function onSelectionChange(): void {
 figma.root.setRelaunchData({ open: 'See the sound, hear the design' })
 figma.showUI(__html__, { width: PANEL_WIDTH, height: 420, themeColors: true })
 figma.on('selectionchange', onSelectionChange)
+
+// Tell the UI which language was saved last time (null: let it detect).
+figma.clientStorage
+  .getAsync(LANG_KEY)
+  .then((saved) => post({ type: 'init', lang: isLang(saved) ? saved : null }))
+  .catch(() => post({ type: 'init', lang: null }))
 
 figma.ui.onmessage = async (message: UiToCode) => {
   if (message.type === 'resize') {
@@ -136,5 +144,7 @@ figma.ui.onmessage = async (message: UiToCode) => {
   } else if (message.type === 'set-play-mode') {
     playMode = message.on
     if (playMode && figma.currentPage.selection.length > 0) figma.currentPage.selection = []
+  } else if (message.type === 'set-lang') {
+    await figma.clientStorage.setAsync(LANG_KEY, message.lang)
   }
 }

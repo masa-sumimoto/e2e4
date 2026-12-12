@@ -1,7 +1,8 @@
 import { chordToRgb, labelColorFor, rgbToHex } from '../shared/color'
+import { describeError, detectLang, translate, type Lang, type MessageKey, type Params } from '../shared/i18n'
 import type { CodeToUi, UiToCode } from '../shared/messages'
 import { MAX_CHORDS, parseProgression } from '../shared/parse'
-import { randomProgression } from '../shared/random'
+import { randomProgression, type RandomProgression } from '../shared/random'
 import type { Chord, ChordToken } from '../shared/types'
 import { ChordSynth } from './audio'
 
@@ -21,22 +22,68 @@ const els = {
   pads: $<HTMLDivElement>('pads'),
   seq: $<HTMLButtonElement>('seq'),
   seqText: $<HTMLSpanElement>('seq-text'),
-  modeEdit: $<HTMLButtonElement>('mode-edit'),
-  modeTap: $<HTMLButtonElement>('mode-tap'),
+  modeDefault: $<HTMLButtonElement>('mode-default'),
+  modePlay: $<HTMLButtonElement>('mode-play'),
   modeHint: $<HTMLParagraphElement>('mode-hint'),
   create: $<HTMLButtonElement>('create'),
   status: $<HTMLParagraphElement>('status'),
 }
 
-const HELP_TEXT = 'Type chords, or roll the dice. Tap a pad to hear it.'
 const STEP_MS = 900 // one chord per step while sequencing
 const pad2 = (n: number) => String(n).padStart(2, '0')
 
 const synth = new ChordSynth()
 let tokens: ChordToken[] = []
-let keyLabel = 'CUSTOM' // set by the dice, cleared by typing
+let rolled: RandomProgression | null = null // set by the dice, cleared by typing
+let playMode = false // swatch mode: false = Default (editable, silent), true = Play (an instrument)
+let soundMuted = true
 
-const setStatus = (text: string) => { els.status.textContent = text }
+// ---- Language ----
+// Everything visible is worded at render time, so switching language can re-word
+// the whole panel, including the status line that is already showing.
+
+let lang: Lang = detectLang(navigator.language)
+const t = (key: MessageKey, params?: Params) => translate(lang, key, params)
+
+/** The status line is kept as a function, so it can be re-worded after a language switch. */
+let statusText: () => string = () => t('statusIntro')
+function setStatus(text: () => string): void {
+  statusText = text
+  els.status.textContent = text()
+}
+
+function applyStaticText(): void {
+  document.querySelectorAll<HTMLElement>('[data-i18n]').forEach((el) => {
+    el.textContent = t(el.dataset.i18n as MessageKey)
+  })
+  document.querySelectorAll<HTMLInputElement>('[data-i18n-placeholder]').forEach((el) => {
+    el.placeholder = t(el.dataset.i18nPlaceholder as MessageKey)
+  })
+  document.querySelectorAll<HTMLElement>('[data-i18n-label]').forEach((el) => {
+    const label = t(el.dataset.i18nLabel as MessageKey)
+    el.setAttribute('aria-label', label)
+    el.title = label
+  })
+}
+
+function setLang(next: Lang, save: boolean): void {
+  lang = next
+  document.documentElement.lang = next
+  document.querySelectorAll<HTMLButtonElement>('.lang [data-lang]').forEach((b) => {
+    b.setAttribute('aria-pressed', String(b.dataset.lang === next))
+  })
+  applyStaticText()
+  render()
+  showModeHint()
+  showSeqState()
+  showSoundState()
+  els.status.textContent = statusText()
+  if (save) post({ type: 'set-lang', lang: next })
+}
+
+document.querySelectorAll<HTMLButtonElement>('.lang [data-lang]').forEach((b) => {
+  b.addEventListener('click', () => setLang(b.dataset.lang as Lang, true))
+})
 
 // ---- Progression -> pads (live preview; the canvas is untouched until "Create") ----
 
@@ -59,13 +106,13 @@ function render(): void {
       pad.style.color = rgbToHex(labelColorFor(token.chord))
       pad.innerHTML = `${step}<span class="led"></span><span class="chord"></span>`
       pad.querySelector('.chord')!.textContent = token.chord.label
-      pad.title = `Play ${token.chord.label}`
+      pad.title = token.chord.label
       pad.addEventListener('click', () => play(index, 'pad'))
     } else {
       pad.className = 'pad invalid'
       pad.innerHTML = `${step}<span class="chord"></span>`
       pad.querySelector('.chord')!.textContent = token.token
-      pad.title = token.reason
+      pad.title = describeError(lang, token.error)
       pad.disabled = true
     }
     els.pads.appendChild(pad)
@@ -83,10 +130,10 @@ function render(): void {
   els.stepCount.textContent = pad2(tokens.length)
   const firstError = tokens.find((t): t is Extract<ChordToken, { ok: false }> => !t.ok)
   if (firstError) {
-    els.help.textContent = `"${firstError.token}": ${firstError.reason}`
+    els.help.textContent = `"${firstError.token}": ${describeError(lang, firstError.error)}`
     els.help.classList.add('error')
   } else {
-    els.help.textContent = tokens.length >= MAX_CHORDS ? `Up to ${MAX_CHORDS} steps.` : HELP_TEXT
+    els.help.textContent = tokens.length >= MAX_CHORDS ? t('maxSteps', { n: MAX_CHORDS }) : t('help')
     els.help.classList.remove('error')
   }
   els.create.disabled = tokens.length === 0 || Boolean(firstError)
@@ -95,6 +142,11 @@ function render(): void {
 }
 
 // ---- Display ----
+
+function keyText(): string {
+  if (!rolled) return t('custom')
+  return `${rolled.tonic} ${t(rolled.mode)} · ${rolled.pattern}`
+}
 
 /** Writes to the green monitor; a changed chord gets a short tube glitch. */
 function setScreen(text: string, chord: Chord | null, compact: boolean): void {
@@ -110,7 +162,7 @@ function setScreen(text: string, chord: Chord | null, compact: boolean): void {
 }
 
 function showDisplay(index: number | null): void {
-  els.displayKey.textContent = keyLabel
+  els.displayKey.textContent = keyText()
   const token = index === null ? undefined : tokens[index]
   if (token && token.ok) {
     setScreen(token.chord.label, token.chord, false)
@@ -136,39 +188,44 @@ function lightPad(index: number, className: 'hit' | 'current'): void {
 
 // ---- Sound ----
 
+type Trigger = 'pad' | 'canvas' | 'sequence'
+const TRIGGER_KEY: Record<Trigger, MessageKey> = { pad: 'triggerPad', canvas: 'triggerCanvas', sequence: 'triggerSequence' }
+
 function nudgeSound(): void {
   els.sound.classList.remove('nudge')
   void els.sound.offsetWidth // restart the animation
   els.sound.classList.add('nudge')
 }
 
-async function playChord(chord: Chord): Promise<boolean> {
+async function playChord(chord: Chord, trigger: Trigger): Promise<boolean> {
   const played = await synth.play(chord)
-  if (!played) {
+  if (played) {
+    setStatus(() => t('statusPlayed', { chord: chord.label, trigger: t(TRIGGER_KEY[trigger]) }))
+  } else {
     nudgeSound()
-    setStatus(synth.state === 'off' ? 'Turn sound on (top right) to hear it.' : `Audio is ${synth.state}.`)
+    const state = synth.state
+    setStatus(() => (state === 'off' ? t('statusNeedSound') : t('statusAudioState', { state })))
   }
   return played
 }
 
 /** Plays the pad at `index` (a step of the current progression). */
-async function play(index: number, trigger: 'pad' | 'canvas' | 'sequence'): Promise<void> {
+async function play(index: number, trigger: Trigger): Promise<void> {
   const token = tokens[index]
   if (!token || !token.ok) return
   lightPad(index, trigger === 'sequence' ? 'current' : 'hit')
   showDisplay(index)
-  if (await playChord(token.chord)) setStatus(`${token.chord.label} · ${trigger}`)
+  await playChord(token.chord, trigger)
 }
 
 function showSoundState(): void {
   const on = synth.state === 'running'
   els.sound.setAttribute('aria-pressed', String(on))
-  const label = on ? 'Sound on' : 'Turn sound on'
+  const label = on ? t('soundOn') : t('soundTurnOn')
   els.sound.setAttribute('aria-label', label)
   els.sound.title = label
 }
 
-let soundMuted = true
 els.sound.addEventListener('click', async () => {
   try {
     if (soundMuted) {
@@ -181,10 +238,11 @@ els.sound.addEventListener('click', async () => {
       soundMuted = true
       stopSequence()
       showSoundState()
-      setStatus('Sound off.')
+      setStatus(() => t('statusSoundOff'))
     }
   } catch (e) {
-    setStatus('Could not start audio: ' + (e instanceof Error ? e.message : String(e)))
+    const message = e instanceof Error ? e.message : String(e)
+    setStatus(() => t('statusAudioError', { message }))
   }
 })
 
@@ -207,25 +265,29 @@ function tick(): void {
   play(seqPos, 'sequence')
 }
 
+function showSeqState(): void {
+  const running = seqTimer !== null
+  els.seq.setAttribute('aria-pressed', String(running))
+  els.seqText.textContent = running ? t('stop') : t('playSteps')
+}
+
 function startSequence(): void {
   if (seqTimer !== null || validChords().length === 0) return
   if (soundMuted) {
     nudgeSound()
-    setStatus('Turn sound on (top right) to play the steps.')
+    setStatus(() => t('statusNeedSoundSteps'))
     return
   }
   seqPos = -1
   tick()
   seqTimer = window.setInterval(tick, STEP_MS)
-  els.seq.setAttribute('aria-pressed', 'true')
-  els.seqText.textContent = 'Stop'
+  showSeqState()
 }
 
 function stopSequence(): void {
   if (seqTimer !== null) clearInterval(seqTimer)
   seqTimer = null
-  els.seq.setAttribute('aria-pressed', 'false')
-  els.seqText.textContent = 'Play steps'
+  showSeqState()
   els.pads.querySelectorAll('.pad.current').forEach((p) => p.classList.remove('current'))
 }
 
@@ -234,29 +296,32 @@ els.seq.addEventListener('click', () => (seqTimer === null ? startSequence() : s
 // ---- Dice ----
 
 els.random.addEventListener('click', () => {
-  const result = randomProgression()
-  els.input.value = result.text
-  keyLabel = `${result.key} · ${result.pattern}`
+  rolled = randomProgression()
+  els.input.value = rolled.text
   render()
   els.random.classList.remove('roll')
   void els.random.offsetWidth
   els.random.classList.add('roll')
-  setStatus(`Rolled ${result.pattern} in ${result.key}.`)
+  const result = rolled
+  setStatus(() => t('statusRolled', { pattern: result.pattern, key: `${result.tonic} ${t(result.mode)}` }))
   if (!soundMuted && seqTimer === null) play(0, 'pad')
 })
 
-// ---- Canvas mode ----
+// ---- Swatch mode ----
 
-function setTapMode(on: boolean): void {
-  els.modeEdit.setAttribute('aria-pressed', String(!on))
-  els.modeTap.setAttribute('aria-pressed', String(on))
-  els.modeHint.textContent = on
-    ? 'Tap: tap swatches on the canvas, even the same one again, to play them.'
-    : 'Edit: swatches stay selected when clicked, so you can edit them.'
+function showModeHint(): void {
+  els.modeHint.textContent = playMode ? t('hintPlay') : t('hintDefault')
+}
+
+function setPlayMode(on: boolean): void {
+  playMode = on
+  els.modeDefault.setAttribute('aria-pressed', String(!on))
+  els.modePlay.setAttribute('aria-pressed', String(on))
+  showModeHint()
   post({ type: 'set-play-mode', on })
 }
-els.modeEdit.addEventListener('click', () => setTapMode(false))
-els.modeTap.addEventListener('click', () => setTapMode(true))
+els.modeDefault.addEventListener('click', () => setPlayMode(false))
+els.modePlay.addEventListener('click', () => setPlayMode(true))
 
 // ---- Create ----
 
@@ -267,7 +332,7 @@ els.create.addEventListener('click', () => {
 })
 
 els.input.addEventListener('input', () => {
-  keyLabel = 'CUSTOM'
+  rolled = null
   render()
 })
 els.input.addEventListener('keydown', (e) => {
@@ -283,13 +348,15 @@ window.onmessage = async (event: MessageEvent) => {
     const index = tokens.findIndex((t) => t.ok && t.chord.label === message.chord.label)
     if (index >= 0) {
       play(index, 'canvas')
-    } else if (await playChord(message.chord)) {
+    } else if (await playChord(message.chord, 'canvas')) {
       // A swatch from another progression: still play it and show it.
       setScreen(message.chord.label, message.chord, false)
-      setStatus(`${message.chord.label} · canvas`)
     }
   } else if (message.type === 'status') {
-    setStatus(message.text)
+    const { key, params } = message
+    setStatus(() => t(key, params))
+  } else if (message.type === 'init') {
+    if (message.lang && message.lang !== lang) setLang(message.lang, false)
   }
 }
 
@@ -305,5 +372,5 @@ new ResizeObserver(() => {
   }
 }).observe(root)
 
-setTapMode(false)
-render()
+setPlayMode(false)
+setLang(lang, false)

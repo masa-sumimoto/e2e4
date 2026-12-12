@@ -3,7 +3,7 @@ import { MAX_CHORDS, parseChord, parseProgression, splitProgression } from './pa
 
 const chord = (token: string) => {
   const result = parseChord(token)
-  if (!result.ok) throw new Error(`expected ${token} to parse: ${result.reason}`)
+  if (!result.ok) throw new Error(`expected ${token} to parse: ${result.error.code}`)
   return result.chord
 }
 
@@ -40,8 +40,8 @@ describe('parseChord', () => {
   })
 
   it('reports why a token is invalid', () => {
-    expect(parseChord('H7')).toMatchObject({ ok: false, reason: 'Start with a note name (A–G)' })
-    expect(parseChord('Cxyz')).toMatchObject({ ok: false, reason: 'Unknown chord type "xyz"' })
+    expect(parseChord('H7')).toMatchObject({ ok: false, error: { code: 'no-root' } })
+    expect(parseChord('Cxyz')).toMatchObject({ ok: false, error: { code: 'unknown-quality', suffix: 'xyz' } })
   })
 })
 

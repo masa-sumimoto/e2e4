@@ -1,5 +1,5 @@
 <!doctype html>
-<html>
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <style>/*__CSS__*/</style>
@@ -9,6 +9,12 @@
     <header class="top">
       <div class="brand">
         <span class="hash">#</span><span class="name">e2e4</span><span class="ver">v0.1</span>
+      </div>
+      <div class="top-actions">
+      <!-- Language: quiet, next to the sound switch. -->
+      <div class="lang" role="group" data-i18n-label="language">
+        <button type="button" data-lang="en" aria-pressed="true">EN</button>
+        <button type="button" data-lang="ja" aria-pressed="false">JA</button>
       </div>
       <!-- Master sound switch: the first thing to press, so it is loud while off. -->
       <button id="sound" class="sound" type="button" aria-pressed="false" aria-label="Turn sound on" title="Turn sound on">
@@ -24,6 +30,7 @@
           </g>
         </svg>
       </button>
+      </div>
     </header>
 
     <!-- A blurry 90s monitor (after the green screen in Diary 2096): what is sounding right now. -->
@@ -39,11 +46,11 @@
     </section>
 
     <section class="block">
-      <div class="label"><span class="num">01</span>Progression</div>
+      <div class="label"><span class="num">01</span><span data-i18n="progression">Progression</span></div>
       <div class="input-row">
         <input id="progression" class="input" type="text" spellcheck="false" autocomplete="off"
-          value="Cmaj7 Am7 Dm7 G7" placeholder="e.g. Am F C G" aria-label="Chord progression">
-        <button id="random" class="icon-btn" type="button" title="Random progression" aria-label="Random progression">
+          value="Cmaj7 Am7 Dm7 G7" data-i18n-placeholder="placeholder" data-i18n-label="progression">
+        <button id="random" class="icon-btn" type="button" data-i18n-label="random">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <rect x="4" y="4" width="16" height="16" rx="3.5"/>
             <circle cx="9" cy="9" r="1.3"/><circle cx="15" cy="9" r="1.3"/>
@@ -56,25 +63,28 @@
     </section>
 
     <section class="block">
-      <div class="label"><span class="num">02</span>Steps<sup id="step-count">00</sup></div>
+      <div class="label"><span class="num">02</span><span data-i18n="steps">Steps</span><sup id="step-count">00</sup></div>
       <div id="pads" class="pads"></div>
-    </section>
-
-    <section class="block transport">
-      <button id="seq" class="pill" type="button" aria-pressed="false">
-        <span class="seq-icon" aria-hidden="true"></span><span id="seq-text">Play steps</span>
-      </button>
-      <div class="segmented" role="group" aria-label="Canvas mode">
-        <span class="seg-label">Canvas</span>
-        <button id="mode-edit" type="button" aria-pressed="true">Edit</button>
-        <button id="mode-tap" type="button" aria-pressed="false">Tap</button>
+      <div class="transport">
+        <button id="seq" class="pill" type="button" aria-pressed="false">
+          <span class="seq-icon" aria-hidden="true"></span><span id="seq-text"></span>
+        </button>
       </div>
     </section>
-    <p class="help hint" id="mode-hint"></p>
+
+    <!-- What the swatches on the canvas do: an ordinary layer, or an instrument. -->
+    <section class="block">
+      <div class="label"><span class="num">03</span><span data-i18n="swatchMode">Swatch mode</span></div>
+      <div class="segmented wide" role="group" data-i18n-label="swatchMode">
+        <button id="mode-default" type="button" aria-pressed="true" data-i18n="modeDefault">Default</button>
+        <button id="mode-play" type="button" aria-pressed="false" data-i18n="modePlay">Play</button>
+      </div>
+      <p class="help" id="mode-hint"></p>
+    </section>
 
     <footer class="footer">
-      <p id="status" class="status">Turn sound on to hear the colors.</p>
-      <button id="create" class="pill primary" type="button">Create swatches<span class="dot" aria-hidden="true"></span></button>
+      <p id="status" class="status"></p>
+      <button id="create" class="pill primary" type="button"><span data-i18n="create">Create swatches</span><span class="dot" aria-hidden="true"></span></button>
     </footer>
   </div>
   <script>/*__JS__*/</script>

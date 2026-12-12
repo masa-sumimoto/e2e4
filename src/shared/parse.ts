@@ -47,11 +47,11 @@ function spell(letter: string, accidental: string): string {
 
 export function parseChord(token: string): ChordToken {
   const match = CHORD_RE.exec(token)
-  if (!match) return { ok: false, token, reason: 'Start with a note name (A–G)' }
+  if (!match) return { ok: false, token, error: { code: 'no-root' } }
 
   const [, letter, accidental, suffix, bassLetter, bassAccidental] = match
   const quality = SUFFIX[suffix]
-  if (quality === undefined) return { ok: false, token, reason: `Unknown chord type "${suffix}"` }
+  if (quality === undefined) return { ok: false, token, error: { code: 'unknown-quality', suffix } }
 
   const root = pitchOf(letter, accidental)
   let label = spell(letter, accidental) + CANONICAL[quality]
