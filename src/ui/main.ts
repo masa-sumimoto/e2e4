@@ -7,6 +7,7 @@ import { DEFAULT_BPM, MAX_BPM, MIN_BPM, clampBpm, stepMs } from '../shared/tempo
 import { NEUTRAL_TONE, toPercent, type Tone } from '../shared/tone'
 import type { Chord, ChordToken } from '../shared/types'
 import { ChordSynth } from './audio'
+import { renderGuide } from './guide'
 
 const post = (message: UiToCode) => parent.postMessage({ pluginMessage: message }, '*')
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
@@ -15,6 +16,8 @@ const els = {
   sound: $<HTMLButtonElement>('sound'),
   displayChord: $<HTMLDivElement>('display-chord'),
   displayChip: $<HTMLSpanElement>('display-chip'),
+  guideToggle: $<HTMLButtonElement>('guide-toggle'),
+  guideBody: $<HTMLDivElement>('guide-body'),
   cutoff: $<HTMLDivElement>('cutoff'),
   resonance: $<HTMLDivElement>('resonance'),
   cutoffValue: $<HTMLSpanElement>('cutoff-value'),
@@ -84,6 +87,7 @@ function setLang(next: Lang, save: boolean): void {
     b.setAttribute('aria-pressed', String(b.dataset.lang === next))
   })
   applyStaticText()
+  showGuideState()
   render()
   showSeqState()
   showSoundState()
@@ -491,6 +495,31 @@ els.random.addEventListener('click', () => {
   const result = rolled
   setStatus(() => t('statusRolled', { pattern: result.pattern, key: `${result.tonic} ${t(result.mode)}` }))
   if (!soundMuted && seqTimer === null) play(0, 'pad')
+})
+
+// ---- Guide (how the music turns into color) ----
+
+let guideOpen = false
+
+function showGuideState(): void {
+  els.guideToggle.setAttribute('aria-expanded', String(guideOpen))
+  els.guideToggle.textContent = guideOpen ? '×' : '?'
+  const label = guideOpen ? t('helpClose') : t('helpOpen')
+  els.guideToggle.setAttribute('aria-label', label)
+  els.guideToggle.title = label
+  if (guideOpen) renderGuide(els.guideBody, t) // re-drawn in the current language
+}
+
+function setGuide(open: boolean): void {
+  guideOpen = open
+  document.getElementById('root')!.classList.toggle('guide-open', open)
+  showGuideState()
+  window.scrollTo(0, 0)
+}
+
+els.guideToggle.addEventListener('click', () => setGuide(!guideOpen))
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && guideOpen) setGuide(false)
 })
 
 // ---- Create ----

@@ -3,7 +3,7 @@
 // Roles: the plugin is the instrument (all playing happens in the panel); the canvas
 // receives the results (swatches), which stay ordinary, silent layers.
 
-import { chordToRgb, labelColorFor } from './shared/color'
+import { chordToRgb } from './shared/color'
 import { isLang } from './shared/i18n'
 import { LANG_KEY, type CodeToUi, type UiToCode } from './shared/messages'
 import { normalizeTone, type Tone } from './shared/tone'
@@ -13,56 +13,33 @@ import type { Chord } from './shared/types'
 
 const PANEL_WIDTH = 320
 const SWATCH_SIZE = 120
-const LABEL_FONT: FontName = { family: 'Inter', style: 'Medium' }
 
 const post = (message: CodeToUi) => figma.ui.postMessage(message)
 
 // ---- Swatches ----
 
-async function loadLabelFont(): Promise<boolean> {
-  try {
-    await figma.loadFontAsync(LABEL_FONT)
-    return true
-  } catch (_e) {
-    return false // swatches still work without labels
-  }
-}
-
-function createSwatch(chord: Chord, tone: Tone, withLabel: boolean): FrameNode {
-  // A frame (not a rectangle) so the chord name can sit inside it.
-  const swatch = figma.createFrame()
+/**
+ * A swatch is a plain rounded rectangle: just the color, no text (playing happens
+ * in the panel, so the canvas only needs the result). The layer name still says
+ * which chord it is.
+ */
+function createSwatch(chord: Chord, tone: Tone): RectangleNode {
+  const swatch = figma.createRectangle()
   swatch.name = chord.label
-  swatch.layoutMode = 'VERTICAL'
-  swatch.primaryAxisAlignItems = 'MAX' // label at the bottom
-  swatch.paddingLeft = swatch.paddingRight = swatch.paddingTop = swatch.paddingBottom = 12
   swatch.resize(SWATCH_SIZE, SWATCH_SIZE)
-  swatch.primaryAxisSizingMode = 'FIXED'
-  swatch.counterAxisSizingMode = 'FIXED'
   swatch.cornerRadius = 14
   swatch.fills = [{ type: 'SOLID', color: chordToRgb(chord, tone) }]
-
-  // Invisible data on the node: this, not the layer name or color, is what makes it play.
+  // Invisible data on the node, kept for a future "load selected swatches" feature.
   swatch.setSharedPluginData(SWATCH_NAMESPACE, SWATCH_SHARED_KEY, encodeSwatch(chord))
-
-  if (withLabel) {
-    const text = figma.createText()
-    text.fontName = LABEL_FONT
-    text.fontSize = 14
-    text.characters = chord.label
-    text.fills = [{ type: 'SOLID', color: labelColorFor(chord, tone) }]
-    swatch.appendChild(text)
-  }
   return swatch
 }
 
-async function createSwatches(chords: Chord[], source: string, tone: Tone): Promise<void> {
+function createSwatches(chords: Chord[], source: string, tone: Tone): void {
   const list = chords.slice(0, MAX_CHORDS)
   if (list.length === 0) {
     post({ type: 'status', key: 'statusNeedProgression' })
     return
   }
-  const withLabel = await loadLabelFont()
-
   const frame = figma.createFrame()
   frame.name = '#e2e4 · ' + source
   frame.layoutMode = 'HORIZONTAL'
@@ -73,7 +50,7 @@ async function createSwatches(chords: Chord[], source: string, tone: Tone): Prom
   frame.cornerRadius = 20
   frame.fills = [{ type: 'SOLID', color: { r: 0.055, g: 0.055, b: 0.063 } }]
 
-  for (const chord of list) frame.appendChild(createSwatch(chord, tone, withLabel))
+  for (const chord of list) frame.appendChild(createSwatch(chord, tone))
 
   figma.currentPage.appendChild(frame)
   const center = figma.viewport.center
@@ -81,7 +58,7 @@ async function createSwatches(chords: Chord[], source: string, tone: Tone): Prom
   frame.y = Math.round(center.y - frame.height / 2)
   figma.viewport.scrollAndZoomIntoView([frame])
 
-  post({ type: 'status', key: withLabel ? 'statusCreated' : 'statusCreatedNoLabels', params: { n: list.length } })
+  post({ type: 'status', key: 'statusCreated', params: { n: list.length } })
 }
 
 // ---- Boot ----
@@ -99,7 +76,7 @@ figma.ui.onmessage = async (message: UiToCode) => {
   if (message.type === 'resize') {
     figma.ui.resize(PANEL_WIDTH, Math.max(120, Math.min(900, Math.round(message.height))))
   } else if (message.type === 'create-swatches') {
-    await createSwatches(message.chords, message.source, normalizeTone(message.tone))
+    createSwatches(message.chords, message.source, normalizeTone(message.tone))
   } else if (message.type === 'set-lang') {
     await figma.clientStorage.setAsync(LANG_KEY, message.lang)
   }
