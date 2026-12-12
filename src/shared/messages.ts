@@ -14,10 +14,5 @@ export type CodeToUi =
   | { type: 'status'; key: MessageKey; params?: Params } // worded by the UI in its language
   | { type: 'init'; lang: Lang | null } // the saved language, if any
 
-/** Key and version of the chord stored on each swatch with setPluginData. */
-export const SWATCH_KEY = 'e2e4.chord'
-export const SWATCH_VERSION = 1
 /** clientStorage key for the chosen language. */
 export const LANG_KEY = 'e2e4.lang'
-
-export type StoredChord = { v: typeof SWATCH_VERSION; chord: Chord }

@@ -3,7 +3,8 @@
 
 import { chordToRgb, labelColorFor } from './shared/color'
 import { isLang } from './shared/i18n'
-import { LANG_KEY, SWATCH_KEY, SWATCH_VERSION, type CodeToUi, type StoredChord, type UiToCode } from './shared/messages'
+import { LANG_KEY, type CodeToUi, type UiToCode } from './shared/messages'
+import { LEGACY_SWATCH_KEY, SWATCH_NAMESPACE, SWATCH_SHARED_KEY, decodeSwatch, encodeSwatch } from './shared/swatchData'
 import { MAX_CHORDS } from './shared/parse'
 import type { Chord } from './shared/types'
 
@@ -39,8 +40,8 @@ function createSwatch(chord: Chord, withLabel: boolean): FrameNode {
   swatch.cornerRadius = 14
   swatch.fills = [{ type: 'SOLID', color: chordToRgb(chord) }]
 
-  const stored: StoredChord = { v: SWATCH_VERSION, chord }
-  swatch.setPluginData(SWATCH_KEY, JSON.stringify(stored))
+  // Invisible data on the node: this, not the layer name or color, is what makes it play.
+  swatch.setSharedPluginData(SWATCH_NAMESPACE, SWATCH_SHARED_KEY, encodeSwatch(chord))
 
   if (withLabel) {
     const text = figma.createText()
@@ -85,17 +86,18 @@ async function createSwatches(chords: Chord[], source: string): Promise<void> {
 
 // ---- Selection -> sound ----
 
+function readChord(node: BaseNode): Chord | null {
+  return (
+    decodeSwatch(node.getSharedPluginData(SWATCH_NAMESPACE, SWATCH_SHARED_KEY)) ??
+    decodeSwatch(node.getPluginData(LEGACY_SWATCH_KEY)) // swatches made before the switch
+  )
+}
+
 /** Finds the chord on the node or its ancestors (clicking a label still plays its swatch). */
 function findChord(node: BaseNode | null): { chord: Chord; swatch: SceneNode } | null {
   for (let current = node; current && current.type !== 'PAGE' && current.type !== 'DOCUMENT'; current = current.parent) {
-    const raw = current.getPluginData(SWATCH_KEY)
-    if (!raw) continue
-    try {
-      const stored = JSON.parse(raw) as StoredChord
-      if (stored.v === SWATCH_VERSION) return { chord: stored.chord, swatch: current as SceneNode }
-    } catch (_e) {
-      return null
-    }
+    const chord = readChord(current)
+    if (chord) return { chord, swatch: current as SceneNode }
   }
   return null
 }
