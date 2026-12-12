@@ -153,6 +153,33 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
   color: rgba(20, 36, 3, 0.72); text-shadow: 0 0 1px rgba(25, 255, 100, 0.8);
 }
 #display-key { text-transform: none; letter-spacing: 1px; }
+/* Warning screen: covers the monitor, flickers on like an old tube, holds, fades. */
+.display-notice {
+  position: absolute; inset: 0; z-index: 2;
+  display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 0 14px;
+  background: rgb(47, 222, 120); opacity: 0; pointer-events: none;
+}
+.display-notice strong {
+  font-size: 22px; font-weight: 700; letter-spacing: 0.02em; line-height: 1.1;
+  text-shadow: 0 0 1px rgba(25, 255, 100, 0.9), 0 0 7px rgba(20, 36, 3, 0.28);
+}
+.display-notice span { font: 10px var(--mono); letter-spacing: 1px; color: rgba(20, 36, 3, 0.75); }
+/* The cover stays opaque so the chord underneath never shows through; only the
+   text flickers. The whole screen fades out at the end. */
+.display-notice.show { animation: notice 2.4s linear forwards; }
+.display-notice.show > * { animation: notice-flicker 2.4s linear forwards; }
+@keyframes notice {
+  0%, 85% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes notice-flicker {
+  0% { opacity: 0; }
+  3% { opacity: 1; }
+  6% { opacity: 0.25; }
+  9% { opacity: 1; }
+  12% { opacity: 0.4; }
+  15%, 100% { opacity: 1; }
+}
 /* A short tube glitch whenever the chord changes. */
 .display-chord.glitch { animation: glitch 0.26s steps(1, end); }
 @keyframes glitch {
@@ -261,4 +288,5 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 
 @media (prefers-reduced-motion: reduce) {
   .sound, .sound.nudge, .icon-btn.roll svg, .display::before, .display-chord.glitch { animation: none; }
+  .display-notice.show, .display-notice.show > * { animation: none; opacity: 1; }
 }

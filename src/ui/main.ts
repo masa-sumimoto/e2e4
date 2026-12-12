@@ -14,6 +14,9 @@ const els = {
   sound: $<HTMLButtonElement>('sound'),
   displayChord: $<HTMLDivElement>('display-chord'),
   displayChip: $<HTMLSpanElement>('display-chip'),
+  notice: $<HTMLDivElement>('display-notice'),
+  noticeTitle: $<HTMLElement>('notice-title'),
+  noticeText: $<HTMLSpanElement>('notice-text'),
   displayTempo: $<HTMLSpanElement>('display-tempo'),
   bpm: $<HTMLSpanElement>('bpm'),
   bpmDown: $<HTMLButtonElement>('bpm-down'),
@@ -202,6 +205,35 @@ function nudgeSound(): void {
   els.sound.classList.add('nudge')
 }
 
+// ---- Sound-off warning on the monitor ----
+
+let noticeTimer: number | null = null
+
+function hideNotice(): void {
+  if (noticeTimer !== null) clearTimeout(noticeTimer)
+  noticeTimer = null
+  els.notice.classList.remove('show')
+  // Empty it too: it sits in the live region, and hidden text should not be read out.
+  els.noticeTitle.textContent = ''
+  els.noticeText.textContent = ''
+}
+
+/** Flickers a warning onto the monitor; pressing again restarts it. */
+function showSoundOffNotice(): void {
+  hideNotice() // reset first (it also empties the text), then fill it again
+  els.noticeTitle.textContent = t('noticeSoundOff')
+  els.noticeText.textContent = t('noticeTurnOn')
+  void els.notice.offsetWidth // restart the animation
+  els.notice.classList.add('show')
+  noticeTimer = window.setTimeout(hideNotice, 2400)
+}
+
+/** Everything that tells the user sound is off: the speaker rings, the monitor warns. */
+function warnSoundOff(): void {
+  nudgeSound()
+  showSoundOffNotice()
+}
+
 async function playChord(chord: Chord, trigger: Trigger): Promise<boolean> {
   // During step playback the chord rings about 1.5 steps, so fast tempos stay clear.
   const ringSec = trigger === 'sequence' ? (stepMs(bpm) * 1.5) / 1000 : undefined
@@ -209,9 +241,13 @@ async function playChord(chord: Chord, trigger: Trigger): Promise<boolean> {
   if (played) {
     setStatus(() => t('statusPlayed', { chord: chord.label, trigger: t(TRIGGER_KEY[trigger]) }))
   } else {
-    nudgeSound()
     const state = synth.state
-    setStatus(() => (state === 'off' ? t('statusNeedSound') : t('statusAudioState', { state })))
+    if (state === 'off') {
+      warnSoundOff() // the monitor says it; no need to repeat it in the status line
+    } else {
+      nudgeSound()
+      setStatus(() => t('statusAudioState', { state }))
+    }
   }
   return played
 }
@@ -223,6 +259,13 @@ async function play(index: number, trigger: Trigger): Promise<void> {
   // Swatches clicked on the canvas only drive the display; the pads light up for
   // things done inside the panel (a pad tap or step playback).
   if (trigger !== 'canvas') lightPad(index, trigger === 'sequence' ? 'current' : 'hit')
+  // Sound off: put the warning up before the screen changes, in the same task, so
+  // the new chord never shows for a frame before the cover appears.
+  if (synth.state === 'off') {
+    warnSoundOff()
+    showDisplay(index)
+    return
+  }
   showDisplay(index)
   await playChord(token.chord, trigger)
 }
@@ -240,6 +283,7 @@ els.sound.addEventListener('click', async () => {
     if (soundMuted) {
       await synth.enable(showSoundState)
       soundMuted = false
+      hideNotice()
       showSoundState()
       if (validChords().length > 0) await play(tokens.findIndex((t) => t.ok), 'pad')
     } else {
@@ -286,8 +330,7 @@ function showSeqState(): void {
 function startSequence(): void {
   if (seqTimer !== null || validChords().length === 0) return
   if (soundMuted) {
-    nudgeSound()
-    setStatus(() => t('statusNeedSoundSteps'))
+    warnSoundOff()
     return
   }
   seqPos = -1
