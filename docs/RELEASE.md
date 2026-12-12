@@ -25,7 +25,7 @@
 
 - [x] アイコン 128×128：`store/icon-knob.png`（パネルのツマミ。元は `store/src/icon-knob.html`）
 - [x] カバー画像 1920×1080：`store/cover-en.png`（サムネイル）/ `store/cover-ja.png`。元は `store/src/cover.html`
-- [ ] デモ動画または GIF（鳴らすと色が変わる様子、十数秒）
+- [x] デモ動画：`store/demo.mp4`（1920×1080、約29秒。git には入れない）
 - [x] 紹介文（英語・日本語）、タグ：`store/LISTING.md`
 
 紹介文・画像には、名前の由来になったアルバムやアーティストの名前・ジャケットを使わない。

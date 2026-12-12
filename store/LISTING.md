@@ -68,7 +68,7 @@ color, palette, music, sound, chords, generative, swatches, synth
 ## Images
 - アイコン：`icon-knob.png`（元は `src/icon-knob.html`）
 - サムネイル（1枚目）：`cover-en.png`
-- 追加画像：`cover-ja.png`、デモ動画（音が伝わる十数秒）
+- 追加画像：`cover-ja.png`、デモ動画 `demo.mp4`（手元のみ。git には入れていない）
 
 ## Support contact
 個人側の連絡先（Color Scale Z と揃える）。`support@xpadding.com` は使わない。

@@ -3,3 +3,7 @@ dist/
 .DS_Store
 *.log
 .env*
+
+# Demo videos: uploaded to the Community page, not kept in the repo
+*.mov
+*.mp4
