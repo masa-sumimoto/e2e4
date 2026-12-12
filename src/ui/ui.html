@@ -1,0 +1,39 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <style>/*__CSS__*/</style>
+</head>
+<body>
+  <div id="root">
+    <header class="brand">
+      <span class="hash">#</span><span class="name">e2e4</span>
+      <span class="ver">v0.1</span>
+    </header>
+
+    <section class="block">
+      <label class="label" for="progression">Progression</label>
+      <input id="progression" class="input" type="text" spellcheck="false" autocomplete="off"
+        value="Cmaj7 Am7 Dm7 G7" placeholder="e.g. Am F C G">
+      <p class="help" id="help">Separate chords with spaces, commas or |. Tap a color to hear it.</p>
+      <div id="chips" class="chips" aria-live="polite"></div>
+    </section>
+
+    <section class="block row">
+      <button id="enable" class="toggle" type="button" aria-pressed="false">
+        <span class="dot"></span><span class="toggle-text">Enable sound</span>
+      </button>
+      <button id="mode" class="toggle" type="button" aria-pressed="false">
+        <span class="dot"></span><span class="toggle-text">Edit mode</span>
+      </button>
+    </section>
+    <p class="help block" id="mode-hint">Edit mode: swatches stay selected, so you can edit them.</p>
+
+    <footer class="footer">
+      <p id="status" class="status">Audio is off.</p>
+      <button id="create" class="primary" type="button">Create swatches</button>
+    </footer>
+  </div>
+  <script>/*__JS__*/</script>
+</body>
+</html>

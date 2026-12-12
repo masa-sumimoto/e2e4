@@ -1,0 +1,74 @@
+/* The panel is an instrument: always dark, regardless of the editor theme. */
+:root {
+  --bg: #0e0e10;
+  --surface: #17171a;
+  --line: #2a2a2f;
+  --text: #ececef;
+  --muted: #8b8b93;
+  --faint: #55555c;
+  --accent: #ee22ee; /* #e2e4 as #RGBA expands to #ee22ee at 27% */
+  --accent-soft: rgba(238, 34, 238, 0.27);
+  --danger: #ff6b6b;
+  --radius: 10px;
+  --font: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font: 12px/1.5 var(--font); }
+#root { padding: 16px 16px 0; }
+.block { margin-bottom: 14px; }
+
+/* Brand: the "#" is small and set apart, as a color-code mark. */
+.brand { display: flex; align-items: baseline; gap: 6px; margin-bottom: 18px; }
+.brand .hash { font-size: 10px; color: var(--accent); transform: translateY(-6px); margin-right: -4px; }
+.brand .name { font-size: 18px; font-weight: 600; letter-spacing: 0.04em; }
+.brand .ver { font-size: 10px; color: var(--faint); letter-spacing: 0.08em; }
+
+.label { display: block; font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+.input {
+  width: 100%; padding: 10px 12px; border-radius: var(--radius);
+  background: var(--surface); border: 1px solid var(--line); color: var(--text);
+  font: 13px/1.4 var(--mono); outline: none; transition: border-color 0.15s;
+}
+.input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.help { margin: 6px 0 0; font-size: 11px; color: var(--faint); }
+
+/* Chips: a live preview of the swatches. Tap to play. */
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; min-height: 44px; }
+.chip {
+  position: relative; width: 44px; height: 44px; border-radius: 9px; border: 0; cursor: pointer;
+  display: flex; align-items: flex-end; padding: 4px 5px;
+  font: 600 9px/1 var(--font); letter-spacing: 0.02em;
+  transition: transform 0.08s ease-out, box-shadow 0.15s;
+}
+.chip:hover { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3px var(--muted); }
+.chip:active, .chip.hit { transform: scale(0.92); }
+.chip.invalid {
+  background: transparent; border: 1px dashed var(--danger); color: var(--danger);
+  cursor: default; width: auto; min-width: 44px; padding: 4px 6px;
+}
+.chip.invalid:hover { box-shadow: none; }
+.help.error { color: var(--danger); }
+
+.row { display: flex; gap: 8px; }
+.toggle {
+  flex: 1; display: flex; align-items: center; gap: 8px; padding: 9px 10px;
+  border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface);
+  color: var(--muted); font: 12px var(--font); cursor: pointer; transition: color 0.15s, border-color 0.15s;
+}
+.toggle:hover { color: var(--text); }
+.toggle .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); transition: background 0.15s, box-shadow 0.15s; }
+.toggle[aria-pressed='true'] { color: var(--text); border-color: var(--faint); }
+.toggle[aria-pressed='true'] .dot { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+
+.footer {
+  display: flex; align-items: center; gap: 12px; margin: 0 -16px; padding: 12px 16px;
+  border-top: 1px solid var(--line);
+}
+.status { flex: 1; margin: 0; font-size: 11px; color: var(--muted); }
+.primary {
+  padding: 9px 14px; border-radius: var(--radius); border: 0; cursor: pointer;
+  background: var(--text); color: var(--bg); font: 600 12px var(--font); transition: opacity 0.15s;
+}
+.primary:disabled { opacity: 0.3; cursor: default; }

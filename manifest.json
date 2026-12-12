@@ -1,0 +1,26 @@
+{
+  "name": "e2e4",
+  "id": "e2e4-dev",
+  "api": "1.0.0",
+  "main": "dist/code.js",
+  "ui": "dist/ui.html",
+  "editorType": [
+    "figma"
+  ],
+  "documentAccess": "dynamic-page",
+  "networkAccess": {
+    "allowedDomains": [
+      "none"
+    ]
+  },
+  "relaunchButtons": [
+    {
+      "command": "open",
+      "name": "Open e2e4"
+    },
+    {
+      "command": "play",
+      "name": "Play swatches"
+    }
+  ]
+}

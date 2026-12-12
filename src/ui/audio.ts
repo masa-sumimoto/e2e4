@@ -1,0 +1,59 @@
+import { chordToMidi, midiToHz } from '../shared/notes'
+import type { Chord } from '../shared/types'
+
+/**
+ * A tiny chord synth on Web Audio.
+ * Browsers start an AudioContext "suspended" until the user clicks inside the
+ * iframe, so enable() must run from a click; after that, selection-triggered
+ * plays keep working (verified in the v0.0 spike).
+ */
+export class ChordSynth {
+  private ctx: AudioContext | null = null
+
+  get state(): AudioContextState | 'off' {
+    return this.ctx ? this.ctx.state : 'off'
+  }
+
+  async enable(onStateChange: () => void): Promise<void> {
+    if (!this.ctx) {
+      this.ctx = new AudioContext()
+      this.ctx.addEventListener('statechange', onStateChange)
+    }
+    await this.ctx.resume()
+  }
+
+  /** Returns false when audio is not running (not enabled yet, or blocked). */
+  async play(chord: Chord): Promise<boolean> {
+    const ctx = this.ctx
+    if (!ctx) return false
+    if (ctx.state !== 'running') {
+      try {
+        await ctx.resume()
+      } catch (_e) {
+        return false
+      }
+    }
+    if (ctx.state !== 'running') return false
+
+    const now = ctx.currentTime
+    const master = ctx.createGain()
+    master.gain.setValueAtTime(0.0001, now)
+    master.gain.exponentialRampToValueAtTime(0.16, now + 0.03)
+    master.gain.exponentialRampToValueAtTime(0.0001, now + 2.2)
+    master.connect(ctx.destination)
+
+    chordToMidi(chord).forEach((midi, i) => {
+      const osc = ctx.createOscillator()
+      osc.type = i === 0 ? 'sine' : 'triangle' // round bass, soft upper voices
+      osc.frequency.value = midiToHz(midi)
+      const gain = ctx.createGain()
+      gain.gain.value = i === 0 ? 0.55 : 0.24
+      osc.connect(gain)
+      gain.connect(master)
+      const start = now + i * 0.022 // a slight strum
+      osc.start(start)
+      osc.stop(now + 2.3)
+    })
+    return true
+  }
+}
