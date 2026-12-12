@@ -125,7 +125,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 /* Tone knobs -> palette */
 .guide-matrix { display: grid; grid-template-columns: auto auto; justify-content: center; align-items: center; gap: 6px 8px; }
 .guide-matrix-grid { display: grid; grid-template-columns: repeat(3, 44px); gap: 4px; }
-.guide-note { margin: 10px 0 0; }
+/* A side note: set apart in a quiet box so it isn't lost under the matrix. */
+.guide-note { margin: 12px 0 0; padding: 8px 10px; border-radius: var(--r); background: var(--panel); }
 .guide-matrix-cell { min-width: 0; font: 9px var(--mono); }
 .guide-axis { font: 9px var(--mono); letter-spacing: 0.08em; color: var(--faint); }
 .guide-axis-y { writing-mode: vertical-rl; transform: rotate(180deg); }

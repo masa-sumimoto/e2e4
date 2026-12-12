@@ -150,7 +150,7 @@ export function renderGuide(container: HTMLElement, t: T): void {
   families.append(familyGrid(t))
 
   const tone = section('03', t('helpToneTitle'), t('helpToneBody'))
-  tone.append(toneMatrix(t), el('p', 'guide-text guide-note', t('helpSpace')))
+  tone.append(toneMatrix(t), el('p', 'guide-text guide-note', t('helpSoundOnly')))
 
   const tempo = section('04', t('helpTempoTitle'), t('helpTempoBody'))
   tempo.append(tempoTable(t))
