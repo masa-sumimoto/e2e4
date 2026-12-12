@@ -236,10 +236,12 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .input {
   flex: 1; min-width: 0; padding: 9px 11px; border-radius: var(--r);
   background: var(--panel); border: 0; color: var(--text);
-  font: 13px/1.4 var(--mono); outline: none; transition: background 0.15s, box-shadow 0.15s;
+  font: 13px/1.4 var(--mono); outline: none; transition: background 0.15s, color 0.15s;
 }
 .input::placeholder { color: var(--faint); }
-.input:focus { background: var(--raise); box-shadow: inset 0 -1.5px 0 var(--accent); }
+/* Focus: the text itself turns magenta (no outline or underline shapes added). */
+.input { caret-color: var(--accent); }
+.input:focus { background: var(--raise); color: var(--accent); }
 .icon-btn {
   flex: none; width: 38px; border-radius: var(--r); border: 0; background: var(--panel);
   color: var(--muted); cursor: pointer; padding: 8px; transition: color 0.15s, background 0.15s, transform 0.1s;
@@ -306,9 +308,12 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .footer { display: flex; align-items: center; gap: 12px; margin: 0 -16px; padding: 12px 16px 14px; border-top: 1px solid var(--line); }
 .status { flex: 1; margin: 0; font-size: 11px; color: var(--muted); }
 .footer { background: rgba(0, 0, 0, 0.12); }
-.pill.primary { background: var(--text); color: #1c1c1e; font-weight: 600; }
-.pill.primary:hover { background: #fff; }
-.pill.primary .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+/* The one primary action, in the brand magenta. Dark text: about 4.9:1 on #ee22ee,
+   where white would only reach about 3.4:1. */
+.pill.primary { background: var(--accent); color: #1c1c1e; font-weight: 600; }
+.pill.primary:hover { background: #f553f5; }
+.pill.primary:active { background: #d81dd8; }
+.pill.primary .dot { width: 6px; height: 6px; border-radius: 50%; background: #1c1c1e; }
 .pill.primary:disabled { opacity: 0.3; cursor: default; }
 
 @media (prefers-reduced-motion: reduce) {
