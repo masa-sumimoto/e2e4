@@ -26,9 +26,12 @@
       </button>
     </header>
 
-    <!-- A small hardware-style display: what is sounding right now. -->
+    <!-- A blurry 90s monitor (after the green screen in Diary 2096): what is sounding right now. -->
     <section class="display" aria-live="polite">
-      <div class="display-chord" id="display-chord">—</div>
+      <div class="display-row">
+        <div class="display-chord" id="display-chord">—</div>
+        <span class="display-chip" id="display-chip" aria-hidden="true"></span>
+      </div>
       <div class="display-sub">
         <span id="display-key">CUSTOM</span>
         <span id="display-step">STEP --/--</span>

@@ -11,6 +11,7 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 const els = {
   sound: $<HTMLButtonElement>('sound'),
   displayChord: $<HTMLDivElement>('display-chord'),
+  displayChip: $<HTMLSpanElement>('display-chip'),
   displayKey: $<HTMLSpanElement>('display-key'),
   displayStep: $<HTMLSpanElement>('display-step'),
   input: $<HTMLInputElement>('progression'),
@@ -95,21 +96,30 @@ function render(): void {
 
 // ---- Display ----
 
+/** Writes to the green monitor; a changed chord gets a short tube glitch. */
+function setScreen(text: string, chord: Chord | null, compact: boolean): void {
+  const el = els.displayChord
+  if (el.textContent !== text) {
+    el.textContent = text
+    el.classList.remove('glitch')
+    void el.offsetWidth // restart the animation
+    el.classList.add('glitch')
+  }
+  el.style.fontSize = compact ? '16px' : ''
+  els.displayChip.style.background = chord ? rgbToHex(chordToRgb(chord)) : 'transparent'
+}
+
 function showDisplay(index: number | null): void {
   els.displayKey.textContent = keyLabel
   const token = index === null ? undefined : tokens[index]
   if (token && token.ok) {
-    els.displayChord.textContent = token.chord.label
-    els.displayChord.style.color = rgbToHex(chordToRgb(token.chord))
+    setScreen(token.chord.label, token.chord, false)
     els.displayStep.textContent = `STEP ${pad2(index! + 1)}/${pad2(tokens.length)}`
   } else {
-    const first = validChords()[0]
-    els.displayChord.textContent = first ? validChords().map((c) => c.label).join(' ') : '—'
-    els.displayChord.style.color = ''
+    const chords = validChords()
+    setScreen(chords.length ? chords.map((c) => c.label).join(' ') : '—', null, chords.length > 2)
     els.displayStep.textContent = `STEP --/${pad2(tokens.length)}`
   }
-  // Long progressions shrink to fit the screen.
-  els.displayChord.style.fontSize = index === null && validChords().length > 2 ? '16px' : ''
 }
 
 function lightPad(index: number, className: 'hit' | 'current'): void {
@@ -275,9 +285,7 @@ window.onmessage = async (event: MessageEvent) => {
       play(index, 'canvas')
     } else if (await playChord(message.chord)) {
       // A swatch from another progression: still play it and show it.
-      els.displayChord.textContent = message.chord.label
-      els.displayChord.style.color = rgbToHex(chordToRgb(message.chord))
-      els.displayChord.style.fontSize = ''
+      setScreen(message.chord.label, message.chord, false)
       setStatus(`${message.chord.label} · canvas`)
     }
   } else if (message.type === 'status') {

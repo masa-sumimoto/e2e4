@@ -58,15 +58,63 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
   75% { transform: rotate(14deg); }
 }
 
-/* ---- Display ---- */
+/* ---- Display: a blurry 90s green monitor (after the screen in Diary 2096) ---- */
 .display {
-  margin-bottom: 16px; padding: 12px 14px 10px; border-radius: var(--r);
-  background: var(--screen); border: 1px solid var(--line);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03), inset 0 0 24px rgba(0, 0, 0, 0.6);
+  --phosphor: #142403;
+  position: relative; isolation: isolate; overflow: hidden;
+  margin-bottom: 16px; padding: 13px 14px 11px; border-radius: 8px;
+  background: rgb(47, 222, 120);
+  color: var(--phosphor);
+  box-shadow: 0 0 0 1px #08200f, 0 0 22px rgba(47, 222, 120, 0.16); /* the screen glows onto the panel */
 }
-.display-chord { font-size: 30px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; min-height: 33px; transition: color 0.2s; }
-#display-key { text-transform: none; }
-.display-sub { display: flex; justify-content: space-between; margin-top: 6px; font: 10px var(--mono); letter-spacing: 0.06em; color: var(--muted); text-transform: uppercase; }
+/* Layer 1: a soft radial bleed that drifts slowly, like an old tube warming up. */
+.display::before {
+  content: ''; position: absolute; inset: 0; z-index: -1;
+  background-image: radial-gradient(rgba(185, 208, 32, 0.3), rgba(16, 238, 168, 0.8), rgba(9, 56, 39, 0.5));
+  background-size: 200% 200%;
+  animation: drift 10s ease-in-out infinite alternate;
+}
+/* Layer 2: burnt corners. */
+.display::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  box-shadow: inset 28px 28px 36px rgba(115, 94, 16, 0.12), inset -28px -28px 44px rgba(115, 94, 16, 0.14);
+}
+@keyframes drift {
+  0% { background-position: 100% 100%; }
+  50% { background-position: 50% 100%; }
+  100% { background-position: 100% 50%; }
+}
+.display-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.display-chord {
+  min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  font-size: 30px; font-weight: 700; letter-spacing: 0.01em; line-height: 1.1; min-height: 33px;
+  text-shadow: 0 0 1px rgba(25, 255, 100, 0.9), 0 0 7px rgba(20, 36, 3, 0.28); /* phosphor bleed */
+  filter: blur(0.3px);
+}
+/* The chord's exact color: no filters, and stacked above the burnt corners (::after)
+   so the vignette never tints it. */
+.display-chip {
+  position: relative; z-index: 1;
+  flex: none; width: 22px; height: 22px; border-radius: 4px;
+  background: transparent;
+  box-shadow: 0 0 0 1.5px #128a44; /* the monitor's green (#2fde78), darkened */
+  transition: background 0.2s;
+}
+.display-sub {
+  display: flex; justify-content: space-between; margin-top: 7px;
+  font: 10px var(--mono); letter-spacing: 2px; text-transform: uppercase;
+  color: rgba(20, 36, 3, 0.72); text-shadow: 0 0 1px rgba(25, 255, 100, 0.8);
+}
+#display-key { text-transform: none; letter-spacing: 1px; }
+/* A short tube glitch whenever the chord changes. */
+.display-chord.glitch { animation: glitch 0.26s steps(1, end); }
+@keyframes glitch {
+  0% { transform: skew(19deg) translateX(4px); opacity: 0.4; }
+  25% { transform: skew(-6deg) translateX(-2px); opacity: 0.8; }
+  50% { transform: skew(2deg) translate(1px, 1px); opacity: 0.6; }
+  75% { transform: skew(0) translateX(-1px); opacity: 1; }
+  100% { transform: none; opacity: 1; }
+}
 
 /* ---- Labels ---- */
 .label { display: flex; align-items: baseline; margin-bottom: 7px; font-size: 11px; font-weight: 600; letter-spacing: 0.01em; }
@@ -144,5 +192,5 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .pill.primary:disabled { opacity: 0.3; cursor: default; }
 
 @media (prefers-reduced-motion: reduce) {
-  .sound, .sound.nudge, .icon-btn.roll svg { animation: none; }
+  .sound, .sound.nudge, .icon-btn.roll svg, .display::before, .display-chord.glitch { animation: none; }
 }
