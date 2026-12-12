@@ -213,7 +213,9 @@ async function playChord(chord: Chord, trigger: Trigger): Promise<boolean> {
 async function play(index: number, trigger: Trigger): Promise<void> {
   const token = tokens[index]
   if (!token || !token.ok) return
-  lightPad(index, trigger === 'sequence' ? 'current' : 'hit')
+  // Swatches clicked on the canvas only drive the display; the pads light up for
+  // things done inside the panel (a pad tap or step playback).
+  if (trigger !== 'canvas') lightPad(index, trigger === 'sequence' ? 'current' : 'hit')
   showDisplay(index)
   await playChord(token.chord, trigger)
 }
