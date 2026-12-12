@@ -1,23 +1,28 @@
-# e2e4
+# E2E4
 
-> **e2e4** — see the sound, hear the design.
+> See the sound, hear the design.
 
-A Figma plugin where music shapes your design: chords become colors, tempo becomes motion.
+A Figma plugin where music shapes color. Type a chord progression (or roll the dice),
+play it, shape the tone, and export the colors you like to the canvas as swatches.
 
 - Pronunciation: "e-two e-four"
-- Status: v0.1 (chord progression → swatches, audible on selection)
+- Status: v1.0
 
-## Concept
+## How it works
 
-One **Song** (key / chord progression / BPM) is the single source of truth:
+- **Root → hue.** Roots sit on the circle of fifths, 30° apart, so related keys get
+  neighbouring colors.
+- **Chord family → saturation and lightness.** Major, minor, sevenths, diminished and
+  so on each have their own tone.
+- **CUT / RES → the whole palette.** Cutoff sets brightness, resonance sets vividness.
+  The hue never moves; 50/50 leaves the palette untouched.
+- **Sound only:** the voice (Soft / Pad / Bell), SPACE (reverb + a tempo-synced echo)
+  and the tempo change what you hear, never the colors.
+- **Create swatches** writes one rounded rectangle per chord into a frame on the
+  canvas. Each swatch keeps its chord as plugin data.
 
-```
-Song
- ├─ Color  : chords → color scales
- ├─ Motion : tempo  → duration / easing tokens
- ├─ Sound  : select a swatch on canvas, hear its chord
- └─ (later) Sequencer : play frames on the beat
-```
+The plugin makes no network requests (`networkAccess: none`) and stores only the
+interface language on your device.
 
 ## Develop
 
@@ -32,25 +37,24 @@ Then in Figma desktop: **Plugins → Development → Import plugin from manifest
 
 ```
 src/
-  code.ts          # sandbox: creates swatches, turns selection into "play" messages
+  code.ts          # sandbox: creates the swatch frame on the canvas
   shared/          # pure logic, unit-tested (no Figma, no DOM)
     parse.ts       #   "Am7" -> { root: 9, quality: 'm7' }
     color.ts       #   circle of fifths -> hue, chord family -> tone
-    notes.ts       #   chord -> MIDI notes (bass in the E2 octave)
-    messages.ts    #   UI <-> sandbox message types
-  ui/              # panel: progression input, color preview, Web Audio synth
+    tone.ts        #   CUT / RES -> filter values and the palette bend
+    space.ts       #   SPACE -> reverb / echo mix
+    tempo.ts       #   BPM -> step length
+    i18n.ts        #   English / Japanese text
+  ui/              # panel: input, knobs, monitor, pads, guide, Web Audio synth
+    audio.ts       #   filter -> dry / reverb / echo -> limiter
+    voices.ts      #   the three voices
 ```
-
-## Roadmap
-
-| Version | Scope |
-|---|---|
-| v0.0 | Spike: play a chord from the plugin UI, and on canvas selection change |
-| v0.1 | Chord progression → swatches, audible on selection |
-| v0.2 | BPM → motion tokens as Figma Variables |
-| v0.3 | Sequencer |
 
 ## Name
 
-`e2e4` is the opening move in chess, the open-string range of a guitar (E2–E4),
-and a valid CSS color (`#e2e4`).
+`E2E4` is the opening move in chess, the open-string range of a guitar (E2–E4),
+and, with a `#`, a valid CSS color (`#E2E4`).
+
+## License
+
+MIT
