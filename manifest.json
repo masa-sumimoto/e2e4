@@ -1,5 +1,5 @@
 {
-  "name": "e2e4",
+  "name": "E2E4",
   "id": "e2e4-dev",
   "api": "1.0.0",
   "main": "dist/code.js",
@@ -16,7 +16,7 @@
   "relaunchButtons": [
     {
       "command": "open",
-      "name": "Open e2e4"
+      "name": "Open E2E4"
     }
   ]
 }

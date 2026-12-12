@@ -41,7 +41,7 @@ function createSwatches(chords: Chord[], source: string, tone: Tone): void {
     return
   }
   const frame = figma.createFrame()
-  frame.name = '#e2e4 · ' + source
+  frame.name = '#E2E4 · ' + source
   frame.layoutMode = 'HORIZONTAL'
   frame.primaryAxisSizingMode = 'AUTO'
   frame.counterAxisSizingMode = 'AUTO'

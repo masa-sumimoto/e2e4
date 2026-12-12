@@ -158,7 +158,7 @@ export function renderGuide(container: HTMLElement, t: T): void {
   const name = section('05', t('helpNameTitle'), t('helpNameBody'))
   const brand = el('div', 'guide-brand')
   const swatch = el('span', 'guide-brand-swatch')
-  brand.append(swatch, el('code', undefined, '#e2e4 → #ee22ee'))
+  brand.append(swatch, el('code', undefined, '#E2E4 → #EE22EE'))
   name.append(brand)
 
   container.replaceChildren(intro, hue, families, tone, tempo, name)
