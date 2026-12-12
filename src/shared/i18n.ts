@@ -7,7 +7,8 @@ export const LANGS: Lang[] = ['en', 'ja']
 // are deliberately not translated: like the print on a device, they stay in English.
 const en = {
   progression: 'Progression',
-  steps: 'Steps',
+  output: 'Output',
+  tempoLabel: 'Tempo',
   placeholder: 'e.g. Am F C G',
   random: 'Random progression',
   help: 'Type chords, or roll the dice. Tap a pad to hear it.',
@@ -52,7 +53,8 @@ export type MessageKey = keyof typeof en
 // Record<MessageKey, string> makes a missing Japanese entry a type error.
 const ja: Record<MessageKey, string> = {
   progression: 'コード進行',
-  steps: 'ステップ',
+  output: '出力',
+  tempoLabel: 'テンポ',
   placeholder: '例: Am F C G',
   random: 'ランダムな進行',
   help: 'コードを入力するか、サイコロを振ってください。パッドを押すと鳴ります。',

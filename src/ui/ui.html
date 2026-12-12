@@ -33,21 +33,6 @@
       </div>
     </header>
 
-    <!-- A blurry 90s monitor (after the green screen in Diary 2096): what is sounding right now. -->
-    <section class="display" aria-live="polite">
-      <div class="display-row">
-        <div class="display-chord" id="display-chord">—</div>
-        <div class="display-right">
-          <span class="display-tempo" id="display-tempo">♩ = 120</span>
-          <span class="display-chip" id="display-chip" aria-hidden="true"></span>
-        </div>
-      </div>
-      <div class="display-sub">
-        <span id="display-key">CUSTOM</span>
-        <span id="display-step">STEP --/--</span>
-      </div>
-    </section>
-
     <section class="block">
       <div class="label"><span class="num">01</span><span data-i18n="progression">Progression</span></div>
       <div class="input-row">
@@ -66,18 +51,12 @@
     </section>
 
     <section class="block">
-      <div class="label"><span class="num">02</span><span data-i18n="steps">Steps</span><sup id="step-count">00</sup></div>
-      <div id="pads" class="pads"></div>
-      <div class="transport">
-        <button id="seq" class="pill" type="button" aria-pressed="false">
-          <span class="seq-icon" aria-hidden="true"></span><span id="seq-text"></span>
-        </button>
-        <!-- Tempo: hold to keep changing, Shift for steps of 10. -->
-        <div class="tempo" role="group" data-i18n-label="tempo">
-          <button id="bpm-down" class="tempo-btn" type="button" data-i18n-label="slower">−</button>
-          <span class="tempo-value"><span id="bpm">120</span><span class="tempo-unit">BPM</span></span>
-          <button id="bpm-up" class="tempo-btn" type="button" data-i18n-label="faster">+</button>
-        </div>
+      <div class="label"><span class="num">02</span><span data-i18n="tempoLabel">Tempo</span></div>
+      <!-- Tempo: hold to keep changing, Shift for steps of 10. -->
+      <div class="tempo" role="group" data-i18n-label="tempo">
+        <button id="bpm-down" class="tempo-btn" type="button" data-i18n-label="slower">−</button>
+        <span class="tempo-value"><span id="bpm">120</span><span class="tempo-unit">BPM</span></span>
+        <button id="bpm-up" class="tempo-btn" type="button" data-i18n-label="faster">+</button>
       </div>
     </section>
 
@@ -89,6 +68,31 @@
         <button id="mode-play" type="button" aria-pressed="false" data-i18n="modePlay">Play</button>
       </div>
       <p class="help" id="mode-hint"></p>
+    </section>
+
+    <!-- Output: everything the settings above produce. Sunk into the panel to set it apart. -->
+    <section class="output" data-i18n-label="output">
+      <div class="label output-label"><span data-i18n="output">Output</span><sup id="step-count">00</sup></div>
+      <!-- A blurry 90s monitor (after the green screen in Diary 2096): what is sounding right now. -->
+      <section class="display" aria-live="polite">
+        <div class="display-row">
+          <div class="display-chord" id="display-chord">—</div>
+          <div class="display-right">
+            <span class="display-tempo" id="display-tempo">♩ = 120</span>
+            <span class="display-chip" id="display-chip" aria-hidden="true"></span>
+          </div>
+        </div>
+        <div class="display-sub">
+          <span id="display-key">CUSTOM</span>
+          <span id="display-step">STEP --/--</span>
+        </div>
+      </section>
+      <div id="pads" class="pads"></div>
+      <div class="transport">
+        <button id="seq" class="pill" type="button" aria-pressed="false">
+          <span class="seq-icon" aria-hidden="true"></span><span id="seq-text"></span>
+        </button>
+      </div>
     </section>
 
     <footer class="footer">
