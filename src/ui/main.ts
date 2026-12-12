@@ -35,9 +35,6 @@ const els = {
   pads: $<HTMLDivElement>('pads'),
   seq: $<HTMLButtonElement>('seq'),
   seqText: $<HTMLSpanElement>('seq-text'),
-  modeDefault: $<HTMLButtonElement>('mode-default'),
-  modePlay: $<HTMLButtonElement>('mode-play'),
-  modeHint: $<HTMLParagraphElement>('mode-hint'),
   create: $<HTMLButtonElement>('create'),
   status: $<HTMLParagraphElement>('status'),
 }
@@ -47,7 +44,6 @@ const pad2 = (n: number) => String(n).padStart(2, '0')
 const synth = new ChordSynth()
 let tokens: ChordToken[] = []
 let rolled: RandomProgression | null = null // set by the dice, cleared by typing
-let playMode = false // swatch mode: false = Default (editable, silent), true = Play (an instrument)
 let soundMuted = true
 let bpm = DEFAULT_BPM
 let tone: Tone = NEUTRAL_TONE
@@ -89,7 +85,6 @@ function setLang(next: Lang, save: boolean): void {
   })
   applyStaticText()
   render()
-  showModeHint()
   showSeqState()
   showSoundState()
   els.status.textContent = statusText()
@@ -208,8 +203,8 @@ function lightPad(index: number, className: 'hit' | 'current'): void {
 
 // ---- Sound ----
 
-type Trigger = 'pad' | 'canvas' | 'sequence'
-const TRIGGER_KEY: Record<Trigger, MessageKey> = { pad: 'triggerPad', canvas: 'triggerCanvas', sequence: 'triggerSequence' }
+type Trigger = 'pad' | 'sequence'
+const TRIGGER_KEY: Record<Trigger, MessageKey> = { pad: 'triggerPad', sequence: 'triggerSequence' }
 
 function nudgeSound(): void {
   els.sound.classList.remove('nudge')
@@ -268,9 +263,7 @@ async function playChord(chord: Chord, trigger: Trigger): Promise<boolean> {
 async function play(index: number, trigger: Trigger): Promise<void> {
   const token = tokens[index]
   if (!token || !token.ok) return
-  // Swatches clicked on the canvas only drive the display; the pads light up for
-  // things done inside the panel (a pad tap or step playback).
-  if (trigger !== 'canvas') lightPad(index, trigger === 'sequence' ? 'current' : 'hit')
+  lightPad(index, trigger === 'sequence' ? 'current' : 'hit')
   // Sound off: put the warning up before the screen changes, in the same task, so
   // the new chord never shows for a frame before the cover appears.
   if (synth.state === 'off') {
@@ -500,22 +493,6 @@ els.random.addEventListener('click', () => {
   if (!soundMuted && seqTimer === null) play(0, 'pad')
 })
 
-// ---- Swatch mode ----
-
-function showModeHint(): void {
-  els.modeHint.textContent = playMode ? t('hintPlay') : t('hintDefault')
-}
-
-function setPlayMode(on: boolean): void {
-  playMode = on
-  els.modeDefault.setAttribute('aria-pressed', String(!on))
-  els.modePlay.setAttribute('aria-pressed', String(on))
-  showModeHint()
-  post({ type: 'set-play-mode', on })
-}
-els.modeDefault.addEventListener('click', () => setPlayMode(false))
-els.modePlay.addEventListener('click', () => setPlayMode(true))
-
 // ---- Create ----
 
 els.create.addEventListener('click', () => {
@@ -534,18 +511,10 @@ els.input.addEventListener('keydown', (e) => {
 
 // ---- Messages from the sandbox ----
 
-window.onmessage = async (event: MessageEvent) => {
+window.onmessage = (event: MessageEvent) => {
   const message = event.data?.pluginMessage as CodeToUi | undefined
   if (!message) return
-  if (message.type === 'play') {
-    const index = tokens.findIndex((t) => t.ok && t.chord.label === message.chord.label)
-    if (index >= 0) {
-      play(index, 'canvas')
-    } else if (await playChord(message.chord, 'canvas')) {
-      // A swatch from another progression: still play it and show it.
-      setScreen(message.chord.label, message.chord, false)
-    }
-  } else if (message.type === 'status') {
+  if (message.type === 'status') {
     const { key, params } = message
     setStatus(() => t(key, params))
   } else if (message.type === 'init') {
@@ -565,7 +534,6 @@ new ResizeObserver(() => {
   }
 }).observe(root)
 
-setPlayMode(false)
 setBpm(DEFAULT_BPM)
 setTone(NEUTRAL_TONE, false)
 setLang(lang, false)

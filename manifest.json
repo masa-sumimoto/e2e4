@@ -17,10 +17,6 @@
     {
       "command": "open",
       "name": "Open e2e4"
-    },
-    {
-      "command": "play",
-      "name": "Play swatches"
     }
   ]
 }

@@ -290,18 +290,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 #seq[aria-pressed='true'] { background: var(--raise); }
 #seq[aria-pressed='true'] .seq-icon { width: 9px; height: 9px; border: 0; border-radius: 1.5px; background: var(--accent); }
 
-.segmented.wide { display: flex; }
-.segmented.wide button { flex: 1; }
-.segmented { display: inline-flex; align-items: center; padding: 3px; border-radius: var(--r); background: var(--panel); }
-.segmented button {
-  height: 26px; padding: 0 11px; border-radius: 3px; border: 0; background: transparent; color: var(--muted);
-  cursor: pointer; font-size: 11px; font-weight: 500; transition: background 0.15s, color 0.15s;
-}
-.segmented button:hover { color: var(--text); }
-.segmented button[aria-pressed='true'] { background: var(--raise); color: var(--text); }
-
 /* Japanese runs wider: keep controls on one line. */
-.pill, .segmented button, .lang button { white-space: nowrap; }
+.pill, .lang button { white-space: nowrap; }
 
 
 /* ---- Footer ---- */

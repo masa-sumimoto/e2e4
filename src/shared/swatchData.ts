@@ -12,7 +12,11 @@ import type { Chord, Quality } from './types'
 export const SWATCH_NAMESPACE = 'e2e4'
 export const SWATCH_SHARED_KEY = 'chord'
 
-/** Private plugin data used before v0.1.x; still read so older swatches keep playing. */
+/**
+ * Private plugin data used before shared plugin data. Nothing reads swatches back
+ * yet; decodeSwatch and these keys are kept for a future "load selected swatches
+ * into the panel" feature.
+ */
 export const LEGACY_SWATCH_KEY = 'e2e4.chord'
 
 export const SWATCH_VERSION = 1
