@@ -3,6 +3,7 @@ import { describeError, detectLang, translate, type Lang, type MessageKey, type 
 import type { CodeToUi, UiToCode } from '../shared/messages'
 import { MAX_CHORDS, parseProgression } from '../shared/parse'
 import { randomProgression, type RandomProgression } from '../shared/random'
+import { DEFAULT_BPM, MAX_BPM, MIN_BPM, clampBpm, stepMs } from '../shared/tempo'
 import type { Chord, ChordToken } from '../shared/types'
 import { ChordSynth } from './audio'
 
@@ -13,6 +14,10 @@ const els = {
   sound: $<HTMLButtonElement>('sound'),
   displayChord: $<HTMLDivElement>('display-chord'),
   displayChip: $<HTMLSpanElement>('display-chip'),
+  displayTempo: $<HTMLSpanElement>('display-tempo'),
+  bpm: $<HTMLSpanElement>('bpm'),
+  bpmDown: $<HTMLButtonElement>('bpm-down'),
+  bpmUp: $<HTMLButtonElement>('bpm-up'),
   displayKey: $<HTMLSpanElement>('display-key'),
   displayStep: $<HTMLSpanElement>('display-step'),
   input: $<HTMLInputElement>('progression'),
@@ -29,7 +34,6 @@ const els = {
   status: $<HTMLParagraphElement>('status'),
 }
 
-const STEP_MS = 900 // one chord per step while sequencing
 const pad2 = (n: number) => String(n).padStart(2, '0')
 
 const synth = new ChordSynth()
@@ -37,6 +41,7 @@ let tokens: ChordToken[] = []
 let rolled: RandomProgression | null = null // set by the dice, cleared by typing
 let playMode = false // swatch mode: false = Default (editable, silent), true = Play (an instrument)
 let soundMuted = true
+let bpm = DEFAULT_BPM
 
 // ---- Language ----
 // Everything visible is worded at render time, so switching language can re-word
@@ -198,7 +203,9 @@ function nudgeSound(): void {
 }
 
 async function playChord(chord: Chord, trigger: Trigger): Promise<boolean> {
-  const played = await synth.play(chord)
+  // During step playback the chord rings about 1.5 steps, so fast tempos stay clear.
+  const ringSec = trigger === 'sequence' ? (stepMs(bpm) * 1.5) / 1000 : undefined
+  const played = await synth.play(chord, ringSec)
   if (played) {
     setStatus(() => t('statusPlayed', { chord: chord.label, trigger: t(TRIGGER_KEY[trigger]) }))
   } else {
@@ -248,8 +255,10 @@ els.sound.addEventListener('click', async () => {
   }
 })
 
-// ---- Step sequencer (loops; reads the live progression, so you can edit while it plays) ----
+// ---- Step sequencer (loops; reads the live progression and tempo every step) ----
 
+// A chain of setTimeout rather than setInterval: each step schedules the next one
+// with the tempo of that moment, so changing the BPM takes effect on the next step.
 let seqTimer: number | null = null
 let seqPos = -1
 
@@ -265,6 +274,7 @@ function tick(): void {
   seqPos = nextPlayable(seqPos)
   if (seqPos < 0) return stopSequence()
   play(seqPos, 'sequence')
+  seqTimer = window.setTimeout(tick, stepMs(bpm))
 }
 
 function showSeqState(): void {
@@ -282,18 +292,59 @@ function startSequence(): void {
   }
   seqPos = -1
   tick()
-  seqTimer = window.setInterval(tick, STEP_MS)
   showSeqState()
 }
 
 function stopSequence(): void {
-  if (seqTimer !== null) clearInterval(seqTimer)
+  if (seqTimer !== null) clearTimeout(seqTimer)
   seqTimer = null
   showSeqState()
   els.pads.querySelectorAll('.pad.current').forEach((p) => p.classList.remove('current'))
 }
 
 els.seq.addEventListener('click', () => (seqTimer === null ? startSequence() : stopSequence()))
+
+// ---- Tempo ----
+
+function setBpm(next: number): void {
+  bpm = clampBpm(next)
+  els.bpm.textContent = String(bpm)
+  els.displayTempo.textContent = `♩ = ${bpm}`
+  els.bpmDown.disabled = bpm <= MIN_BPM
+  els.bpmUp.disabled = bpm >= MAX_BPM
+}
+
+/** Press to nudge by 1 (Shift: 10); hold to keep going, faster after a moment. */
+function holdToRepeat(button: HTMLButtonElement, direction: 1 | -1): void {
+  let timer: number | null = null
+  const stop = () => {
+    if (timer !== null) clearTimeout(timer)
+    timer = null
+  }
+  button.addEventListener('pointerdown', (e) => {
+    const amount = (e.shiftKey ? 10 : 1) * direction
+    setBpm(bpm + amount)
+    let delay = 380
+    const repeat = () => {
+      setBpm(bpm + amount)
+      delay = Math.max(50, delay * 0.8)
+      timer = window.setTimeout(repeat, delay)
+    }
+    timer = window.setTimeout(repeat, delay)
+  })
+  button.addEventListener('pointerup', stop)
+  button.addEventListener('pointerleave', stop)
+  button.addEventListener('pointercancel', stop)
+  // Keyboard: Enter / Space give a single nudge.
+  button.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault()
+      setBpm(bpm + (e.shiftKey ? 10 : 1) * direction)
+    }
+  })
+}
+holdToRepeat(els.bpmDown, -1)
+holdToRepeat(els.bpmUp, 1)
 
 // ---- Dice ----
 
@@ -375,4 +426,5 @@ new ResizeObserver(() => {
 }).observe(root)
 
 setPlayMode(false)
+setBpm(DEFAULT_BPM)
 setLang(lang, false)

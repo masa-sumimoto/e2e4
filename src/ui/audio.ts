@@ -30,8 +30,11 @@ export class ChordSynth {
     if (this.ctx) await this.ctx.suspend()
   }
 
-  /** Returns false when audio is not running (muted, not enabled yet, or blocked). */
-  async play(chord: Chord): Promise<boolean> {
+  /**
+   * Returns false when audio is not running (muted, not enabled yet, or blocked).
+   * `ringSec` is how long the chord rings; step playback shortens it at fast tempos.
+   */
+  async play(chord: Chord, ringSec = 2.2): Promise<boolean> {
     const ctx = this.ctx
     if (!ctx || this.muted) return false
     if (ctx.state !== 'running') {
@@ -47,7 +50,8 @@ export class ChordSynth {
     const master = ctx.createGain()
     master.gain.setValueAtTime(0.0001, now)
     master.gain.exponentialRampToValueAtTime(0.16, now + 0.03)
-    master.gain.exponentialRampToValueAtTime(0.0001, now + 2.2)
+    const ring = Math.max(0.4, Math.min(2.2, ringSec))
+    master.gain.exponentialRampToValueAtTime(0.0001, now + ring)
     master.connect(ctx.destination)
 
     chordToMidi(chord).forEach((midi, i) => {
@@ -60,7 +64,7 @@ export class ChordSynth {
       gain.connect(master)
       const start = now + i * 0.022 // a slight strum
       osc.start(start)
-      osc.stop(now + 2.3)
+      osc.stop(now + ring + 0.1)
     })
     return true
   }
