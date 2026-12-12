@@ -1,0 +1,11 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><link rel="stylesheet" href="base.css"><style>
+html { background-image: none; }
+body { width: 512px; height: 512px; display: grid; place-items: center; }
+/* The panel's knob: a magenta 270° arc around a matte cap with a pointer. */
+.knob { position: relative; width: 360px; height: 360px; border-radius: 50%;
+  background: conic-gradient(from 225deg, #ee22ee 0deg 200deg, #3b3b3f 200deg 270deg, transparent 270deg); }
+.knob::before { content: ''; position: absolute; inset: 44px; border-radius: 50%; background: #262628; }
+.cap { position: absolute; inset: 64px; border-radius: 50%; background: #3b3b3f; box-shadow: inset 0 6px 14px rgba(255,255,255,0.06), 0 10px 24px rgba(0,0,0,0.4); }
+.cap::after { content: ''; position: absolute; left: 50%; top: 22px; width: 20px; height: 56px; margin-left: -10px; border-radius: 11px; background: #e4e4e7;
+  transform: rotate(65deg); transform-origin: 50% 94px; }
+</style></head><body><div class="knob"><div class="cap"></div></div></body></html>

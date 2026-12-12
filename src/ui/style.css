@@ -200,11 +200,12 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .tempo-value { min-width: 34px; text-align: center; font: 500 18px var(--mono); font-variant-numeric: tabular-nums; }
 
 /* Knob: an arc from 7 o'clock to 5 o'clock (270°) shows the amount; 50, the untouched
-   palette, sits at 12 o'clock. --v (0..100) is set from main.ts. */
+   palette, sits at 12 o'clock. --v (0..100) is set from main.ts.
+   The arc is lit magenta, like the LED ring on a hardware knob (and the app icon). */
 .knob {
-  --v: 50; --deg: calc(var(--v) * 2.7deg);
+  --v: 50; --deg: calc(var(--v) * 2.7deg); --arc: var(--accent);
   position: relative; width: 44px; height: 44px; border-radius: 50%; cursor: ns-resize; touch-action: none;
-  background: conic-gradient(from 225deg, var(--muted) 0deg var(--deg), rgba(0, 0, 0, 0.4) var(--deg) 270deg, transparent 270deg);
+  background: conic-gradient(from 225deg, var(--arc) 0deg var(--deg), rgba(0, 0, 0, 0.4) var(--deg) 270deg, transparent 270deg);
   outline: none;
 }
 /* The cap, sitting inside the arc. */
@@ -216,8 +217,9 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .knob-pointer::after { content: ''; position: absolute; top: 3px; left: 50%; width: 2px; height: 6px; margin-left: -1px; border-radius: 1px; background: var(--text); }
 .knob-value { position: absolute; inset: 0; display: grid; place-items: center; padding-top: 4px; font: 500 11px var(--mono); font-variant-numeric: tabular-nums; pointer-events: none; }
 .knob:hover::before, .knob.dragging::before { background: #444449; }
-.knob.dragging { --muted: var(--text); }
-.knob:focus-visible { box-shadow: 0 0 0 2px var(--accent); }
+.knob.dragging { --arc: #f553f5; } /* a touch brighter while turning */
+/* Focus sits outside the lit arc, in the text color, so the two never merge. */
+.knob:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
 
 /* ---- Output: a recessed area holding everything the settings produce ---- */
 .output {
