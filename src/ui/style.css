@@ -188,26 +188,50 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .output-label sup { color: var(--faint); }
 .output .display { margin-bottom: 10px; }
 
-/* ---- Display: a blurry 90s green monitor (after the screen in Diary 2096) ---- */
+/* ---- Display ----
+   Two screens share one set of variables; pick one with data-screen on .display.
+   - grey:  a modern LCD — crisp ink on neutral grey, only a faint moving sheen
+   - green: a blurry 90s monitor (after the screen in Diary 2096) */
+.display[data-screen='grey'] {
+  --screen: #c9cacb;
+  --bleed: radial-gradient(rgba(255, 255, 255, 0.38), rgba(201, 202, 203, 0), rgba(0, 0, 0, 0.1));
+  --burn: rgba(0, 0, 0, 0.05);
+  --ink: #1b1b1d;
+  --ink-dim: rgba(27, 27, 29, 0.58);
+  --glow: transparent; /* no phosphor bleed: crisp */
+  --shade: transparent;
+  --soften: 0px;
+  --chip-ring: rgba(0, 0, 0, 0.3);
+}
+.display[data-screen='green'] {
+  --screen: rgb(47, 222, 120);
+  --bleed: radial-gradient(rgba(185, 208, 32, 0.3), rgba(16, 238, 168, 0.8), rgba(9, 56, 39, 0.5));
+  --burn: rgba(115, 94, 16, 0.13);
+  --ink: #142403;
+  --ink-dim: rgba(20, 36, 3, 0.72);
+  --glow: rgba(25, 255, 100, 0.9);
+  --shade: rgba(20, 36, 3, 0.28);
+  --soften: 0.3px;
+  --chip-ring: #128a44; /* the monitor's green, darkened */
+}
 .display {
-  --phosphor: #142403;
   position: relative; isolation: isolate; overflow: hidden;
   margin-bottom: 16px; padding: 13px 14px 11px; border-radius: 6px;
-  background: rgb(47, 222, 120);
-  color: var(--phosphor);
+  background: var(--screen);
+  color: var(--ink);
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35); /* set into the panel, not glowing onto it */
 }
-/* Layer 1: a soft radial bleed that drifts slowly, like an old tube warming up. */
+/* Layer 1: a soft radial bleed (or sheen) that drifts slowly. */
 .display::before {
   content: ''; position: absolute; inset: 0; z-index: -1;
-  background-image: radial-gradient(rgba(185, 208, 32, 0.3), rgba(16, 238, 168, 0.8), rgba(9, 56, 39, 0.5));
+  background-image: var(--bleed);
   background-size: 200% 200%;
   animation: drift 10s ease-in-out infinite alternate;
 }
-/* Layer 2: burnt corners. */
+/* Layer 2: shaded corners. */
 .display::after {
   content: ''; position: absolute; inset: 0; pointer-events: none;
-  box-shadow: inset 28px 28px 36px rgba(115, 94, 16, 0.12), inset -28px -28px 44px rgba(115, 94, 16, 0.14);
+  box-shadow: inset 28px 28px 36px var(--burn), inset -28px -28px 44px var(--burn);
 }
 @keyframes drift {
   0% { background-position: 100% 100%; }
@@ -218,15 +242,15 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .display-chord {
   min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
   font-size: 30px; font-weight: 700; letter-spacing: 0.01em; line-height: 1.1; min-height: 33px;
-  text-shadow: 0 0 1px rgba(25, 255, 100, 0.9), 0 0 7px rgba(20, 36, 3, 0.28); /* phosphor bleed */
-  filter: blur(0.3px);
+  text-shadow: 0 0 1px var(--glow), 0 0 7px var(--shade); /* phosphor bleed (green only) */
+  filter: blur(var(--soften));
 }
 .display-right { display: flex; align-items: center; gap: 10px; flex: none; }
 /* Tempo marking, as printed above a score. */
 .display-tempo {
   position: relative; z-index: 1;
   font: 600 11px var(--mono); letter-spacing: 0.04em; white-space: nowrap;
-  text-shadow: 0 0 1px rgba(25, 255, 100, 0.8);
+  text-shadow: 0 0 1px var(--glow);
 }
 /* The chord's exact color: no filters, and stacked above the burnt corners (::after)
    so the vignette never tints it. */
@@ -234,26 +258,26 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
   position: relative; z-index: 1;
   flex: none; width: 22px; height: 22px; border-radius: 4px;
   background: transparent;
-  box-shadow: 0 0 0 1.5px #128a44; /* the monitor's green (#2fde78), darkened */
+  box-shadow: 0 0 0 1.5px var(--chip-ring);
   transition: background 0.2s;
 }
 .display-sub {
   display: flex; justify-content: space-between; margin-top: 7px;
   font: 10px var(--mono); letter-spacing: 2px; text-transform: uppercase;
-  color: rgba(20, 36, 3, 0.72); text-shadow: 0 0 1px rgba(25, 255, 100, 0.8);
+  color: var(--ink-dim); text-shadow: 0 0 1px var(--glow);
 }
 #display-key { text-transform: none; letter-spacing: 1px; }
 /* Warning screen: covers the monitor, flickers on like an old tube, holds, fades. */
 .display-notice {
   position: absolute; inset: 0; z-index: 2;
   display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 0 14px;
-  background: rgb(47, 222, 120); opacity: 0; pointer-events: none;
+  background: var(--screen); opacity: 0; pointer-events: none;
 }
 .display-notice strong {
   font-size: 22px; font-weight: 700; letter-spacing: 0.02em; line-height: 1.1;
-  text-shadow: 0 0 1px rgba(25, 255, 100, 0.9), 0 0 7px rgba(20, 36, 3, 0.28);
+  text-shadow: 0 0 1px var(--glow), 0 0 7px var(--shade);
 }
-.display-notice span { font: 10px var(--mono); letter-spacing: 1px; color: rgba(20, 36, 3, 0.75); }
+.display-notice span { font: 10px var(--mono); letter-spacing: 1px; color: var(--ink-dim); }
 /* The cover stays opaque so the chord underneath never shows through; only the
    text flickers. The whole screen fades out at the end. */
 .display-notice.show { animation: notice 2.4s linear forwards; }
@@ -298,8 +322,9 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
   color: var(--muted); cursor: pointer; padding: 8px; transition: color 0.15s, background 0.15s, transform 0.1s;
 }
 .icon-btn:hover { color: var(--text); background: var(--raise); }
-/* The dice is where most people start, so it carries a magenta ring by default. */
-#random { box-shadow: inset 0 0 0 1.5px var(--accent); }
+/* The dice is where most people start, so its icon is magenta. */
+#random { color: var(--accent); }
+#random:hover { color: #f553f5; }
 .icon-btn:active { transform: scale(0.94); }
 .icon-btn svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.6; }
 .icon-btn svg circle { fill: currentColor; stroke: none; }
