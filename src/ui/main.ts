@@ -37,7 +37,6 @@ const els = {
   input: $<HTMLInputElement>('progression'),
   random: $<HTMLButtonElement>('random'),
   help: $<HTMLParagraphElement>('help'),
-  stepCount: $<HTMLElement>('step-count'),
   pads: $<HTMLDivElement>('pads'),
   seq: $<HTMLButtonElement>('seq'),
   seqText: $<HTMLSpanElement>('seq-text'),
@@ -144,7 +143,6 @@ function render(): void {
     els.pads.appendChild(empty)
   }
 
-  els.stepCount.textContent = pad2(tokens.length)
   const firstError = tokens.find((t): t is Extract<ChordToken, { ok: false }> => !t.ok)
   if (firstError) {
     els.help.textContent = `"${firstError.token}": ${describeError(lang, firstError.error)}`
@@ -170,14 +168,14 @@ function keyText(): string {
   return `${rolled.tonic} ${t(rolled.mode)} · ${rolled.pattern}`
 }
 
-/** Writes to the green monitor; a changed chord gets a short tube glitch. */
+/** Writes to the green monitor; a changed chord fades in. */
 function setScreen(text: string, chord: Chord | null, compact: boolean): void {
   const el = els.displayChord
   if (el.textContent !== text) {
     el.textContent = text
-    el.classList.remove('glitch')
+    el.classList.remove('fade')
     void el.offsetWidth // restart the animation
-    el.classList.add('glitch')
+    el.classList.add('fade')
   }
   el.style.fontSize = compact ? '16px' : ''
   screenChord = chord
