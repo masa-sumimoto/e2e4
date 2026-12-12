@@ -125,6 +125,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 /* Tone knobs -> palette */
 .guide-matrix { display: grid; grid-template-columns: auto auto; justify-content: center; align-items: center; gap: 6px 8px; }
 .guide-matrix-grid { display: grid; grid-template-columns: repeat(3, 44px); gap: 4px; }
+.guide-note { margin: 10px 0 0; }
 .guide-matrix-cell { min-width: 0; font: 9px var(--mono); }
 .guide-axis { font: 9px var(--mono); letter-spacing: 0.08em; color: var(--faint); }
 .guide-axis-y { writing-mode: vertical-rl; transform: rotate(180deg); }
@@ -142,20 +143,20 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 /* ---- Tempo & Tone strip: three modules on one panel, like a synth's control row ---- */
 /* user-select: none — double-clicking a knob (reset) or tapping + quickly must not
    select the numbers as text. */
-.strip { display: grid; grid-template-columns: 1.4fr 1fr 1fr; border-radius: var(--r); background: var(--panel); -webkit-user-select: none; user-select: none; }
+.strip { display: grid; grid-template-columns: 1.25fr 1fr 1fr 1fr; border-radius: var(--r); background: var(--panel); -webkit-user-select: none; user-select: none; }
 .module { display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 6px; padding: 10px 6px 7px; }
 .module + .module { box-shadow: inset 1px 0 0 var(--line); }
 .module-name { font: 9px var(--mono); letter-spacing: 0.1em; color: var(--faint); }
 
 .tempo { display: flex; align-items: center; height: 44px; }
 .tempo-btn {
-  width: 24px; height: 28px; border: 0; background: transparent; color: var(--muted); cursor: pointer;
+  width: 20px; height: 28px; border: 0; background: transparent; color: var(--muted); cursor: pointer;
   font: 400 15px/1 var(--font); border-radius: 3px; user-select: none; transition: color 0.15s, background 0.15s;
 }
 .tempo-btn:hover { color: var(--text); background: var(--raise); }
 .tempo-btn:active { color: var(--accent); }
 .tempo-btn:disabled { color: var(--faint); background: transparent; cursor: default; }
-.tempo-value { min-width: 40px; text-align: center; font: 500 18px var(--mono); font-variant-numeric: tabular-nums; }
+.tempo-value { min-width: 34px; text-align: center; font: 500 18px var(--mono); font-variant-numeric: tabular-nums; }
 
 /* Knob: an arc from 7 o'clock to 5 o'clock (270°) shows the amount; 50, the untouched
    palette, sits at 12 o'clock. --v (0..100) is set from main.ts. */

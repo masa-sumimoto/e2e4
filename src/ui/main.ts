@@ -5,6 +5,7 @@ import { MAX_CHORDS, parseProgression } from '../shared/parse'
 import { randomProgression, type RandomProgression } from '../shared/random'
 import { DEFAULT_BPM, MAX_BPM, MIN_BPM, clampBpm, stepMs } from '../shared/tempo'
 import { NEUTRAL_TONE, toPercent, type Tone } from '../shared/tone'
+import { DEFAULT_SPACE } from '../shared/space'
 import type { Chord, ChordToken } from '../shared/types'
 import { ChordSynth } from './audio'
 import { renderGuide } from './guide'
@@ -22,6 +23,8 @@ const els = {
   resonance: $<HTMLDivElement>('resonance'),
   cutoffValue: $<HTMLSpanElement>('cutoff-value'),
   resonanceValue: $<HTMLSpanElement>('resonance-value'),
+  space: $<HTMLDivElement>('space'),
+  spaceValue: $<HTMLSpanElement>('space-value'),
   notice: $<HTMLDivElement>('display-notice'),
   noticeTitle: $<HTMLElement>('notice-title'),
   noticeText: $<HTMLSpanElement>('notice-text'),
@@ -50,6 +53,7 @@ let rolled: RandomProgression | null = null // set by the dice, cleared by typin
 let soundMuted = true
 let bpm = DEFAULT_BPM
 let tone: Tone = NEUTRAL_TONE
+let space = DEFAULT_SPACE // sound only
 let screenChord: Chord | null = null // the chord on the monitor, for repainting its chip
 
 // ---- Language ----
@@ -364,6 +368,7 @@ function setBpm(next: number): void {
   els.displayTempo.textContent = `♩ = ${bpm}`
   els.bpmDown.disabled = bpm <= MIN_BPM
   els.bpmUp.disabled = bpm >= MAX_BPM
+  synth.setTempo(bpm) // keeps the echo on the beat
 }
 
 /** Press to nudge by 1 (Shift: 10); hold to keep going, faster after a moment. */
@@ -398,14 +403,14 @@ function holdToRepeat(button: HTMLButtonElement, direction: 1 | -1): void {
 holdToRepeat(els.bpmDown, -1)
 holdToRepeat(els.bpmUp, 1)
 
-// ---- Tone (cutoff / resonance) ----
+// ---- Knobs: Tone (cutoff / resonance) and SPACE ----
 
-// While a knob turns, the monitor's key line shows the values, like the parameter
+// While a knob turns, the monitor's key line shows its value, like the parameter
 // readout on a hardware synth; it returns to the key shortly after.
 let paramTimer: number | null = null
 
-function showParam(): void {
-  els.displayKey.textContent = `CUT ${toPercent(tone.cutoff)} · RES ${toPercent(tone.resonance)}`
+function showParam(text: string): void {
+  els.displayKey.textContent = text
   if (paramTimer !== null) clearTimeout(paramTimer)
   paramTimer = window.setTimeout(() => {
     paramTimer = null
@@ -422,37 +427,43 @@ function repaint(): void {
   if (screenChord) els.displayChip.style.background = rgbToHex(chordToRgb(screenChord, tone))
 }
 
-function setTone(next: Tone, readout: boolean): void {
-  tone = next
-  showKnob(els.cutoff, els.cutoffValue, toPercent(tone.cutoff))
-  showKnob(els.resonance, els.resonanceValue, toPercent(tone.resonance))
-  synth.setTone(tone)
-  repaint()
-  if (readout) showParam()
-}
-
 function showKnob(knob: HTMLElement, label: HTMLElement, value: number): void {
   knob.style.setProperty('--v', String(value))
   knob.setAttribute('aria-valuenow', String(value))
   label.textContent = String(value)
 }
 
+function setTone(next: Tone, readout: boolean): void {
+  tone = next
+  showKnob(els.cutoff, els.cutoffValue, toPercent(tone.cutoff))
+  showKnob(els.resonance, els.resonanceValue, toPercent(tone.resonance))
+  synth.setTone(tone)
+  repaint()
+  if (readout) showParam(`CUT ${toPercent(tone.cutoff)} · RES ${toPercent(tone.resonance)}`)
+}
+
+/** SPACE changes the sound only: no repaint, and it is not sent with the swatches. */
+function setSpace(next: number, readout: boolean): void {
+  space = next
+  showKnob(els.space, els.spaceValue, toPercent(space))
+  synth.setSpace(space)
+  if (readout) showParam(`SPACE ${toPercent(space)}`)
+}
+
 /**
  * A knob as in synth plugins: drag up or down (Shift for fine steps), arrow keys,
- * double-click for the centre. `key` names the Tone value it turns.
+ * double-click for its default. It reads and writes its value (0..1) through
+ * `get` / `set`, so the same control serves Tone and SPACE.
  */
-function makeKnob(knob: HTMLElement, key: keyof Tone): void {
-  const turnTo = (percent: number) => {
-    const value = Math.min(100, Math.max(0, Math.round(percent))) / 100
-    setTone({ ...tone, [key]: value }, true)
-  }
+function makeKnob(knob: HTMLElement, get: () => number, set: (value: number) => void, initial: number): void {
+  const turnTo = (percent: number) => set(Math.min(100, Math.max(0, Math.round(percent))) / 100)
   let startY = 0
   let startValue = 0
   knob.addEventListener('pointerdown', (e) => {
     knob.setPointerCapture(e.pointerId)
     knob.classList.add('dragging')
     startY = e.clientY
-    startValue = toPercent(tone[key])
+    startValue = toPercent(get())
     // No focus() here: a scripted focus counts as keyboard focus and would show the ring.
   })
   knob.addEventListener('pointermove', (e) => {
@@ -466,9 +477,9 @@ function makeKnob(knob: HTMLElement, key: keyof Tone): void {
   }
   knob.addEventListener('pointerup', end)
   knob.addEventListener('pointercancel', end)
-  knob.addEventListener('dblclick', () => turnTo(50))
+  knob.addEventListener('dblclick', () => turnTo(initial * 100))
   knob.addEventListener('keydown', (e) => {
-    const now = toPercent(tone[key])
+    const now = toPercent(get())
     const step = e.shiftKey ? 10 : 1
     const next =
       e.key === 'ArrowUp' || e.key === 'ArrowRight' ? now + step :
@@ -480,8 +491,9 @@ function makeKnob(knob: HTMLElement, key: keyof Tone): void {
     turnTo(next)
   })
 }
-makeKnob(els.cutoff, 'cutoff')
-makeKnob(els.resonance, 'resonance')
+makeKnob(els.cutoff, () => tone.cutoff, (v) => setTone({ ...tone, cutoff: v }, true), NEUTRAL_TONE.cutoff)
+makeKnob(els.resonance, () => tone.resonance, (v) => setTone({ ...tone, resonance: v }, true), NEUTRAL_TONE.resonance)
+makeKnob(els.space, () => space, (v) => setSpace(v, true), DEFAULT_SPACE)
 
 // ---- Dice ----
 
@@ -565,4 +577,5 @@ new ResizeObserver(() => {
 
 setBpm(DEFAULT_BPM)
 setTone(NEUTRAL_TONE, false)
+setSpace(DEFAULT_SPACE, false)
 setLang(lang, false)

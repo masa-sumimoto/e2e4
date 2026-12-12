@@ -1,5 +1,7 @@
 import { chordToMidi, midiToHz } from '../shared/notes'
 import { NEUTRAL_TONE, cutoffHz, resonanceMakeup, resonanceQ, type Tone } from '../shared/tone'
+import { DEFAULT_SPACE, REVERB_SECONDS, echoSeconds, spaceMix } from '../shared/space'
+import { DEFAULT_BPM } from '../shared/tempo'
 import type { Chord } from '../shared/types'
 
 /**
@@ -20,6 +22,15 @@ export class ChordSynth {
   private makeup: GainNode | null = null
   private limiter: DynamicsCompressorNode | null = null
   private tone: Tone = NEUTRAL_TONE
+  // SPACE: after the filter the sound splits three ways — dry, a reverb send and an
+  // echo send — and all three meet again at the limiter.
+  private dry: GainNode | null = null
+  private reverbReturn: GainNode | null = null
+  private echoDelay: DelayNode | null = null
+  private echoFeedback: GainNode | null = null
+  private echoReturn: GainNode | null = null
+  private space = DEFAULT_SPACE
+  private bpm = DEFAULT_BPM
 
   get state(): AudioContextState | 'off' {
     return this.ctx && !this.muted ? this.ctx.state : 'off'
@@ -42,9 +53,10 @@ export class ChordSynth {
       this.limiter.attack.value = 0.003
       this.limiter.release.value = 0.25
       this.filter.connect(this.makeup)
-      this.makeup.connect(this.limiter)
+      this.buildSpace(this.ctx, this.makeup, this.limiter)
       this.limiter.connect(this.ctx.destination)
       this.applyTone(0)
+      this.applySpace(0)
     }
     this.muted = false
     await this.ctx.resume()
@@ -64,6 +76,59 @@ export class ChordSynth {
     set(this.filter.frequency, cutoffHz(this.tone.cutoff))
     set(this.filter.Q, resonanceQ(this.tone.resonance))
     set(this.makeup.gain, resonanceMakeup(this.tone.resonance))
+  }
+
+  /** SPACE (0..1): reverb and echo amount. Sound only. */
+  setSpace(space: number): void {
+    this.space = space
+    this.applySpace(0.03)
+  }
+
+  /** Keeps the echo on the beat when the tempo changes. */
+  setTempo(bpm: number): void {
+    this.bpm = bpm
+    this.applySpace(0.05)
+  }
+
+  private buildSpace(ctx: AudioContext, input: AudioNode, output: AudioNode): void {
+    this.dry = ctx.createGain()
+    input.connect(this.dry)
+    this.dry.connect(output)
+
+    // Reverb: a convolver fed with a tail generated on the spot (no audio files).
+    const reverb = ctx.createConvolver()
+    reverb.buffer = makeReverbTail(ctx, REVERB_SECONDS)
+    this.reverbReturn = ctx.createGain()
+    input.connect(reverb)
+    reverb.connect(this.reverbReturn)
+    this.reverbReturn.connect(output)
+
+    // Echo: a delay that feeds back into itself, a little darker each time round.
+    this.echoDelay = ctx.createDelay(2)
+    this.echoFeedback = ctx.createGain()
+    const darken = ctx.createBiquadFilter()
+    darken.type = 'lowpass'
+    darken.frequency.value = 2800
+    this.echoReturn = ctx.createGain()
+    input.connect(this.echoDelay)
+    this.echoDelay.connect(darken)
+    darken.connect(this.echoFeedback)
+    this.echoFeedback.connect(this.echoDelay)
+    darken.connect(this.echoReturn)
+    this.echoReturn.connect(output)
+  }
+
+  private applySpace(glideSec: number): void {
+    if (!this.ctx || !this.dry || !this.reverbReturn || !this.echoDelay || !this.echoFeedback || !this.echoReturn) return
+    const now = this.ctx.currentTime
+    const set = (param: AudioParam, value: number) =>
+      glideSec > 0 ? param.setTargetAtTime(value, now, glideSec) : param.setValueAtTime(value, now)
+    const mix = spaceMix(this.space)
+    set(this.dry.gain, mix.dry)
+    set(this.reverbReturn.gain, mix.reverb)
+    set(this.echoReturn.gain, mix.echo)
+    set(this.echoFeedback.gain, mix.feedback)
+    set(this.echoDelay.delayTime, echoSeconds(this.bpm))
   }
 
   /** Silences output; play() stays silent until enable() is called again. */
@@ -110,4 +175,21 @@ export class ChordSynth {
     })
     return true
   }
+}
+
+/**
+ * A stereo reverb tail: noise that fades out, slightly different per channel so
+ * the room feels wide. Generated once, when sound is first turned on.
+ */
+function makeReverbTail(ctx: AudioContext, seconds: number): AudioBuffer {
+  const length = Math.round(ctx.sampleRate * seconds)
+  const buffer = ctx.createBuffer(2, length, ctx.sampleRate)
+  for (let channel = 0; channel < 2; channel++) {
+    const data = buffer.getChannelData(channel)
+    for (let i = 0; i < length; i++) {
+      const fade = Math.pow(1 - i / length, 3) // quick early fall, long soft end
+      data[i] = (Math.random() * 2 - 1) * fade
+    }
+  }
+  return buffer
 }
