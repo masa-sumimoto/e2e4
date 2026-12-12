@@ -1,140 +1,285 @@
 import { chordToRgb, labelColorFor, rgbToHex } from '../shared/color'
 import type { CodeToUi, UiToCode } from '../shared/messages'
 import { MAX_CHORDS, parseProgression } from '../shared/parse'
+import { randomProgression } from '../shared/random'
 import type { Chord, ChordToken } from '../shared/types'
 import { ChordSynth } from './audio'
 
 const post = (message: UiToCode) => parent.postMessage({ pluginMessage: message }, '*')
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 
-const input = $<HTMLInputElement>('progression')
-const chips = $<HTMLDivElement>('chips')
-const help = $<HTMLParagraphElement>('help')
-const enableBtn = $<HTMLButtonElement>('enable')
-const modeBtn = $<HTMLButtonElement>('mode')
-const modeHint = $<HTMLParagraphElement>('mode-hint')
-const createBtn = $<HTMLButtonElement>('create')
-const status = $<HTMLParagraphElement>('status')
-
-const HELP_TEXT = 'Separate chords with spaces, commas or |. Tap a color to hear it.'
-const synth = new ChordSynth()
-let tokens: ChordToken[] = []
-let playMode = false
-
-const setStatus = (text: string) => { status.textContent = text }
-const setToggle = (button: HTMLButtonElement, on: boolean, text: string) => {
-  button.setAttribute('aria-pressed', String(on))
-  button.querySelector('.toggle-text')!.textContent = text
+const els = {
+  sound: $<HTMLButtonElement>('sound'),
+  displayChord: $<HTMLDivElement>('display-chord'),
+  displayKey: $<HTMLSpanElement>('display-key'),
+  displayStep: $<HTMLSpanElement>('display-step'),
+  input: $<HTMLInputElement>('progression'),
+  random: $<HTMLButtonElement>('random'),
+  help: $<HTMLParagraphElement>('help'),
+  stepCount: $<HTMLElement>('step-count'),
+  pads: $<HTMLDivElement>('pads'),
+  seq: $<HTMLButtonElement>('seq'),
+  seqText: $<HTMLSpanElement>('seq-text'),
+  modeEdit: $<HTMLButtonElement>('mode-edit'),
+  modeTap: $<HTMLButtonElement>('mode-tap'),
+  modeHint: $<HTMLParagraphElement>('mode-hint'),
+  create: $<HTMLButtonElement>('create'),
+  status: $<HTMLParagraphElement>('status'),
 }
 
-// ---- Progression -> chips (live preview, no canvas work) ----
+const HELP_TEXT = 'Type chords, or roll the dice. Tap a pad to hear it.'
+const STEP_MS = 900 // one chord per step while sequencing
+const pad2 = (n: number) => String(n).padStart(2, '0')
+
+const synth = new ChordSynth()
+let tokens: ChordToken[] = []
+let keyLabel = 'CUSTOM' // set by the dice, cleared by typing
+
+const setStatus = (text: string) => { els.status.textContent = text }
+
+// ---- Progression -> pads (live preview; the canvas is untouched until "Create") ----
 
 function validChords(): Chord[] {
-  return tokens
-    .filter((t): t is Extract<ChordToken, { ok: true }> => t.ok)
-    .map((t) => t.chord)
+  return tokens.filter((t): t is Extract<ChordToken, { ok: true }> => t.ok).map((t) => t.chord)
 }
 
 function render(): void {
-  tokens = parseProgression(input.value)
-  chips.replaceChildren()
+  tokens = parseProgression(els.input.value)
+  els.pads.replaceChildren()
 
   tokens.forEach((token, index) => {
-    const chip = document.createElement('button')
-    chip.type = 'button'
+    const pad = document.createElement('button')
+    pad.type = 'button'
+    pad.dataset.index = String(index)
+    const step = `<span class="step">${pad2(index + 1)}</span>`
     if (token.ok) {
-      chip.className = 'chip'
-      chip.style.background = rgbToHex(chordToRgb(token.chord))
-      chip.style.color = rgbToHex(labelColorFor(token.chord))
-      chip.textContent = token.chord.label
-      chip.title = `Play ${token.chord.label}`
-      chip.addEventListener('click', () => play(token.chord, 'panel', index))
+      pad.className = 'pad'
+      pad.style.background = rgbToHex(chordToRgb(token.chord))
+      pad.style.color = rgbToHex(labelColorFor(token.chord))
+      pad.innerHTML = `${step}<span class="led"></span><span class="chord"></span>`
+      pad.querySelector('.chord')!.textContent = token.chord.label
+      pad.title = `Play ${token.chord.label}`
+      pad.addEventListener('click', () => play(index, 'pad'))
     } else {
-      chip.className = 'chip invalid'
-      chip.textContent = token.token
-      chip.title = token.reason
-      chip.disabled = true
+      pad.className = 'pad invalid'
+      pad.innerHTML = `${step}<span class="chord"></span>`
+      pad.querySelector('.chord')!.textContent = token.token
+      pad.title = token.reason
+      pad.disabled = true
     }
-    chips.appendChild(chip)
+    els.pads.appendChild(pad)
   })
 
+  // Fill the row with empty steps so it always reads as a sequencer grid.
+  const slots = Math.max(4, Math.ceil(tokens.length / 4) * 4)
+  for (let i = tokens.length; i < slots; i++) {
+    const empty = document.createElement('div')
+    empty.className = 'pad empty'
+    empty.innerHTML = `<span class="step">${pad2(i + 1)}</span>`
+    els.pads.appendChild(empty)
+  }
+
+  els.stepCount.textContent = pad2(tokens.length)
   const firstError = tokens.find((t): t is Extract<ChordToken, { ok: false }> => !t.ok)
   if (firstError) {
-    help.textContent = `"${firstError.token}": ${firstError.reason}`
-    help.classList.add('error')
+    els.help.textContent = `"${firstError.token}": ${firstError.reason}`
+    els.help.classList.add('error')
   } else {
-    help.textContent = tokens.length >= MAX_CHORDS ? `Up to ${MAX_CHORDS} chords.` : HELP_TEXT
-    help.classList.remove('error')
+    els.help.textContent = tokens.length >= MAX_CHORDS ? `Up to ${MAX_CHORDS} steps.` : HELP_TEXT
+    els.help.classList.remove('error')
   }
-  createBtn.disabled = tokens.length === 0 || Boolean(firstError)
+  els.create.disabled = tokens.length === 0 || Boolean(firstError)
+  if (validChords().length === 0) stopSequence()
+  showDisplay(null)
 }
 
-function flashChip(index: number): void {
-  const chip = chips.children[index] as HTMLElement | undefined
-  if (!chip) return
-  chip.classList.add('hit')
-  setTimeout(() => chip.classList.remove('hit'), 120)
+// ---- Display ----
+
+function showDisplay(index: number | null): void {
+  els.displayKey.textContent = keyLabel
+  const token = index === null ? undefined : tokens[index]
+  if (token && token.ok) {
+    els.displayChord.textContent = token.chord.label
+    els.displayChord.style.color = rgbToHex(chordToRgb(token.chord))
+    els.displayStep.textContent = `STEP ${pad2(index! + 1)}/${pad2(tokens.length)}`
+  } else {
+    const first = validChords()[0]
+    els.displayChord.textContent = first ? validChords().map((c) => c.label).join(' ') : '—'
+    els.displayChord.style.color = ''
+    els.displayStep.textContent = `STEP --/${pad2(tokens.length)}`
+  }
+  // Long progressions shrink to fit the screen.
+  els.displayChord.style.fontSize = index === null && validChords().length > 2 ? '16px' : ''
+}
+
+function lightPad(index: number, className: 'hit' | 'current'): void {
+  const pad = els.pads.querySelector<HTMLElement>(`.pad[data-index="${index}"]`)
+  if (!pad) return
+  if (className === 'current') {
+    els.pads.querySelectorAll('.pad.current').forEach((p) => p.classList.remove('current'))
+    pad.classList.add('current')
+  } else {
+    pad.classList.add('hit')
+    setTimeout(() => pad.classList.remove('hit'), 140)
+  }
 }
 
 // ---- Sound ----
 
-async function play(chord: Chord, trigger: 'panel' | 'selection', chipIndex?: number): Promise<void> {
-  if (chipIndex !== undefined) flashChip(chipIndex)
+function nudgeSound(): void {
+  els.sound.classList.remove('nudge')
+  void els.sound.offsetWidth // restart the animation
+  els.sound.classList.add('nudge')
+}
+
+async function playChord(chord: Chord): Promise<boolean> {
   const played = await synth.play(chord)
-  if (played) setStatus(`${chord.label} · ${trigger}`)
-  else if (synth.state === 'off') setStatus(`${chord.label}: enable sound to hear it.`)
-  else setStatus(`Audio is ${synth.state}, so ${chord.label} could not play.`)
+  if (!played) {
+    nudgeSound()
+    setStatus(synth.state === 'off' ? 'Turn sound on (top right) to hear it.' : `Audio is ${synth.state}.`)
+  }
+  return played
 }
 
-function showAudioState(): void {
+/** Plays the pad at `index` (a step of the current progression). */
+async function play(index: number, trigger: 'pad' | 'canvas' | 'sequence'): Promise<void> {
+  const token = tokens[index]
+  if (!token || !token.ok) return
+  lightPad(index, trigger === 'sequence' ? 'current' : 'hit')
+  showDisplay(index)
+  if (await playChord(token.chord)) setStatus(`${token.chord.label} · ${trigger}`)
+}
+
+function showSoundState(): void {
   const on = synth.state === 'running'
-  setToggle(enableBtn, on, on ? 'Sound on' : 'Enable sound')
+  els.sound.setAttribute('aria-pressed', String(on))
+  const label = on ? 'Sound on' : 'Turn sound on'
+  els.sound.setAttribute('aria-label', label)
+  els.sound.title = label
 }
 
-enableBtn.addEventListener('click', async () => {
+let soundMuted = true
+els.sound.addEventListener('click', async () => {
   try {
-    await synth.enable(showAudioState)
-    showAudioState()
-    const first = validChords()[0]
-    if (first) await play(first, 'panel', 0)
+    if (soundMuted) {
+      await synth.enable(showSoundState)
+      soundMuted = false
+      showSoundState()
+      if (validChords().length > 0) await play(tokens.findIndex((t) => t.ok), 'pad')
+    } else {
+      await synth.mute()
+      soundMuted = true
+      stopSequence()
+      showSoundState()
+      setStatus('Sound off.')
+    }
   } catch (e) {
     setStatus('Could not start audio: ' + (e instanceof Error ? e.message : String(e)))
   }
 })
 
-// ---- Mode ----
+// ---- Step sequencer (loops; reads the live progression, so you can edit while it plays) ----
 
-modeBtn.addEventListener('click', () => {
-  playMode = !playMode
-  setToggle(modeBtn, playMode, playMode ? 'Play mode' : 'Edit mode')
-  modeHint.textContent = playMode
-    ? 'Play mode: tap any swatch, even the same one again, to play it.'
-    : 'Edit mode: swatches stay selected, so you can edit them.'
-  post({ type: 'set-play-mode', on: playMode })
+let seqTimer: number | null = null
+let seqPos = -1
+
+function nextPlayable(from: number): number {
+  for (let k = 1; k <= tokens.length; k++) {
+    const i = (from + k) % tokens.length
+    if (tokens[i]?.ok) return i
+  }
+  return -1
+}
+
+function tick(): void {
+  seqPos = nextPlayable(seqPos)
+  if (seqPos < 0) return stopSequence()
+  play(seqPos, 'sequence')
+}
+
+function startSequence(): void {
+  if (seqTimer !== null || validChords().length === 0) return
+  if (soundMuted) {
+    nudgeSound()
+    setStatus('Turn sound on (top right) to play the steps.')
+    return
+  }
+  seqPos = -1
+  tick()
+  seqTimer = window.setInterval(tick, STEP_MS)
+  els.seq.setAttribute('aria-pressed', 'true')
+  els.seqText.textContent = 'Stop'
+}
+
+function stopSequence(): void {
+  if (seqTimer !== null) clearInterval(seqTimer)
+  seqTimer = null
+  els.seq.setAttribute('aria-pressed', 'false')
+  els.seqText.textContent = 'Play steps'
+  els.pads.querySelectorAll('.pad.current').forEach((p) => p.classList.remove('current'))
+}
+
+els.seq.addEventListener('click', () => (seqTimer === null ? startSequence() : stopSequence()))
+
+// ---- Dice ----
+
+els.random.addEventListener('click', () => {
+  const result = randomProgression()
+  els.input.value = result.text
+  keyLabel = `${result.key} · ${result.pattern}`
+  render()
+  els.random.classList.remove('roll')
+  void els.random.offsetWidth
+  els.random.classList.add('roll')
+  setStatus(`Rolled ${result.pattern} in ${result.key}.`)
+  if (!soundMuted && seqTimer === null) play(0, 'pad')
 })
+
+// ---- Canvas mode ----
+
+function setTapMode(on: boolean): void {
+  els.modeEdit.setAttribute('aria-pressed', String(!on))
+  els.modeTap.setAttribute('aria-pressed', String(on))
+  els.modeHint.textContent = on
+    ? 'Tap: tap swatches on the canvas, even the same one again, to play them.'
+    : 'Edit: swatches stay selected when clicked, so you can edit them.'
+  post({ type: 'set-play-mode', on })
+}
+els.modeEdit.addEventListener('click', () => setTapMode(false))
+els.modeTap.addEventListener('click', () => setTapMode(true))
 
 // ---- Create ----
 
-createBtn.addEventListener('click', () => {
+els.create.addEventListener('click', () => {
   const chords = validChords()
   if (chords.length === 0) return
   post({ type: 'create-swatches', chords, source: chords.map((c) => c.label).join(' ') })
 })
 
-input.addEventListener('input', render)
-input.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' && !createBtn.disabled) createBtn.click()
+els.input.addEventListener('input', () => {
+  keyLabel = 'CUSTOM'
+  render()
+})
+els.input.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !els.create.disabled) els.create.click()
 })
 
 // ---- Messages from the sandbox ----
 
-window.onmessage = (event: MessageEvent) => {
+window.onmessage = async (event: MessageEvent) => {
   const message = event.data?.pluginMessage as CodeToUi | undefined
   if (!message) return
   if (message.type === 'play') {
-    // Light up the matching chip when the swatch is from the current progression.
     const index = tokens.findIndex((t) => t.ok && t.chord.label === message.chord.label)
-    play(message.chord, message.trigger, index >= 0 ? index : undefined)
+    if (index >= 0) {
+      play(index, 'canvas')
+    } else if (await playChord(message.chord)) {
+      // A swatch from another progression: still play it and show it.
+      els.displayChord.textContent = message.chord.label
+      els.displayChord.style.color = rgbToHex(chordToRgb(message.chord))
+      els.displayChord.style.fontSize = ''
+      setStatus(`${message.chord.label} · canvas`)
+    }
   } else if (message.type === 'status') {
     setStatus(message.text)
   }
@@ -152,4 +297,5 @@ new ResizeObserver(() => {
   }
 }).observe(root)
 
+setTapMode(false)
 render()

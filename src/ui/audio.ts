@@ -9,9 +9,10 @@ import type { Chord } from '../shared/types'
  */
 export class ChordSynth {
   private ctx: AudioContext | null = null
+  private muted = true
 
   get state(): AudioContextState | 'off' {
-    return this.ctx ? this.ctx.state : 'off'
+    return this.ctx && !this.muted ? this.ctx.state : 'off'
   }
 
   async enable(onStateChange: () => void): Promise<void> {
@@ -19,13 +20,20 @@ export class ChordSynth {
       this.ctx = new AudioContext()
       this.ctx.addEventListener('statechange', onStateChange)
     }
+    this.muted = false
     await this.ctx.resume()
   }
 
-  /** Returns false when audio is not running (not enabled yet, or blocked). */
+  /** Silences output; play() stays silent until enable() is called again. */
+  async mute(): Promise<void> {
+    this.muted = true
+    if (this.ctx) await this.ctx.suspend()
+  }
+
+  /** Returns false when audio is not running (muted, not enabled yet, or blocked). */
   async play(chord: Chord): Promise<boolean> {
     const ctx = this.ctx
-    if (!ctx) return false
+    if (!ctx || this.muted) return false
     if (ctx.state !== 'running') {
       try {
         await ctx.resume()
