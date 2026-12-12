@@ -1,4 +1,5 @@
 import { chordToMidi, midiToHz } from '../shared/notes'
+import { NEUTRAL_TONE, cutoffHz, resonanceMakeup, resonanceQ, type Tone } from '../shared/tone'
 import type { Chord } from '../shared/types'
 
 /**
@@ -10,6 +11,11 @@ import type { Chord } from '../shared/types'
 export class ChordSynth {
   private ctx: AudioContext | null = null
   private muted = true
+  // Every chord runs through one shared low-pass filter, so turning the Tone knobs
+  // also reshapes chords that are still ringing (a filter sweep).
+  private filter: BiquadFilterNode | null = null
+  private makeup: GainNode | null = null
+  private tone: Tone = NEUTRAL_TONE
 
   get state(): AudioContextState | 'off' {
     return this.ctx && !this.muted ? this.ctx.state : 'off'
@@ -19,9 +25,31 @@ export class ChordSynth {
     if (!this.ctx) {
       this.ctx = new AudioContext()
       this.ctx.addEventListener('statechange', onStateChange)
+      this.filter = this.ctx.createBiquadFilter()
+      this.filter.type = 'lowpass'
+      this.makeup = this.ctx.createGain()
+      this.filter.connect(this.makeup)
+      this.makeup.connect(this.ctx.destination)
+      this.applyTone(0)
     }
     this.muted = false
     await this.ctx.resume()
+  }
+
+  /** Updates the filter; glides briefly so turning a knob does not click. */
+  setTone(tone: Tone): void {
+    this.tone = tone
+    this.applyTone(0.03)
+  }
+
+  private applyTone(glideSec: number): void {
+    if (!this.ctx || !this.filter || !this.makeup) return
+    const now = this.ctx.currentTime
+    const set = (param: AudioParam, value: number) =>
+      glideSec > 0 ? param.setTargetAtTime(value, now, glideSec) : param.setValueAtTime(value, now)
+    set(this.filter.frequency, cutoffHz(this.tone.cutoff))
+    set(this.filter.Q, resonanceQ(this.tone.resonance))
+    set(this.makeup.gain, resonanceMakeup(this.tone.resonance))
   }
 
   /** Silences output; play() stays silent until enable() is called again. */
@@ -52,7 +80,7 @@ export class ChordSynth {
     master.gain.exponentialRampToValueAtTime(0.16, now + 0.03)
     const ring = Math.max(0.4, Math.min(2.2, ringSec))
     master.gain.exponentialRampToValueAtTime(0.0001, now + ring)
-    master.connect(ctx.destination)
+    master.connect(this.filter ?? ctx.destination)
 
     chordToMidi(chord).forEach((midi, i) => {
       const osc = ctx.createOscillator()

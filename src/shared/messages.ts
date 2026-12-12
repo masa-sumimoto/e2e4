@@ -1,10 +1,11 @@
 import type { Lang, MessageKey, Params } from './i18n'
+import type { Tone } from './tone'
 import type { Chord } from './types'
 
 /** UI (iframe) -> sandbox (code.ts) */
 export type UiToCode =
   | { type: 'resize'; height: number }
-  | { type: 'create-swatches'; chords: Chord[]; source: string }
+  | { type: 'create-swatches'; chords: Chord[]; source: string; tone: Tone }
   | { type: 'set-play-mode'; on: boolean }
   | { type: 'set-lang'; lang: Lang }
 

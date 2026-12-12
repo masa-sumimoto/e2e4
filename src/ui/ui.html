@@ -50,13 +50,32 @@
       <p class="help" id="help"></p>
     </section>
 
+    <!-- Tempo & Tone: one strip of controls. The knobs are a low-pass filter's cutoff and
+         resonance, and they shape the sound and the colors together. -->
     <section class="block">
-      <div class="label"><span class="num">02</span><span data-i18n="tempoLabel">Tempo</span></div>
-      <!-- Tempo: hold to keep changing, Shift for steps of 10. -->
-      <div class="tempo" role="group" data-i18n-label="tempo">
-        <button id="bpm-down" class="tempo-btn" type="button" data-i18n-label="slower">−</button>
-        <span class="tempo-value"><span id="bpm">120</span><span class="tempo-unit">BPM</span></span>
-        <button id="bpm-up" class="tempo-btn" type="button" data-i18n-label="faster">+</button>
+      <div class="label"><span class="num">02</span><span data-i18n="tempoTone">Tempo &amp; Tone</span></div>
+      <div class="strip">
+        <!-- Tempo: hold to keep changing, Shift for steps of 10. -->
+        <div class="module module-tempo" role="group" data-i18n-label="tempo">
+          <div class="tempo">
+            <button id="bpm-down" class="tempo-btn" type="button" data-i18n-label="slower">−</button>
+            <span id="bpm" class="tempo-value">120</span>
+            <button id="bpm-up" class="tempo-btn" type="button" data-i18n-label="faster">+</button>
+          </div>
+          <span class="module-name">BPM</span>
+        </div>
+        <div class="module">
+          <div id="cutoff" class="knob" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" data-i18n-label="cutoff">
+            <span class="knob-pointer" aria-hidden="true"></span><span class="knob-value" id="cutoff-value">50</span>
+          </div>
+          <span class="module-name">CUT</span>
+        </div>
+        <div class="module">
+          <div id="resonance" class="knob" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" data-i18n-label="resonance">
+            <span class="knob-pointer" aria-hidden="true"></span><span class="knob-value" id="resonance-value">50</span>
+          </div>
+          <span class="module-name">RES</span>
+        </div>
       </div>
     </section>
 

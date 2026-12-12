@@ -88,6 +88,42 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
   100% { box-shadow: 0 0 0 14px rgba(238, 34, 238, 0); }
 }
 
+/* ---- Tempo & Tone strip: three modules on one panel, like a synth's control row ---- */
+.strip { display: grid; grid-template-columns: 1.4fr 1fr 1fr; border-radius: var(--r); background: var(--panel); }
+.module { display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 6px; padding: 10px 6px 7px; }
+.module + .module { box-shadow: inset 1px 0 0 var(--line); }
+.module-name { font: 9px var(--mono); letter-spacing: 0.1em; color: var(--faint); }
+
+.tempo { display: flex; align-items: center; height: 44px; }
+.tempo-btn {
+  width: 24px; height: 28px; border: 0; background: transparent; color: var(--muted); cursor: pointer;
+  font: 400 15px/1 var(--font); border-radius: 3px; user-select: none; transition: color 0.15s, background 0.15s;
+}
+.tempo-btn:hover { color: var(--text); background: var(--raise); }
+.tempo-btn:active { color: var(--accent); }
+.tempo-btn:disabled { color: var(--faint); background: transparent; cursor: default; }
+.tempo-value { min-width: 40px; text-align: center; font: 500 18px var(--mono); font-variant-numeric: tabular-nums; }
+
+/* Knob: an arc from 7 o'clock to 5 o'clock (270°) shows the amount; 50, the untouched
+   palette, sits at 12 o'clock. --v (0..100) is set from main.ts. */
+.knob {
+  --v: 50; --deg: calc(var(--v) * 2.7deg);
+  position: relative; width: 44px; height: 44px; border-radius: 50%; cursor: ns-resize; touch-action: none;
+  background: conic-gradient(from 225deg, var(--muted) 0deg var(--deg), rgba(0, 0, 0, 0.4) var(--deg) 270deg, transparent 270deg);
+  outline: none;
+}
+/* The cap, sitting inside the arc. */
+.knob::before {
+  content: ''; position: absolute; inset: 4px; border-radius: 50%;
+  background: var(--raise); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+.knob-pointer { position: absolute; inset: 4px; transform: rotate(calc(-135deg + var(--deg))); pointer-events: none; }
+.knob-pointer::after { content: ''; position: absolute; top: 3px; left: 50%; width: 2px; height: 6px; margin-left: -1px; border-radius: 1px; background: var(--text); }
+.knob-value { position: absolute; inset: 0; display: grid; place-items: center; padding-top: 4px; font: 500 11px var(--mono); font-variant-numeric: tabular-nums; pointer-events: none; }
+.knob:hover::before, .knob.dragging::before { background: #444449; }
+.knob.dragging { --muted: var(--text); }
+.knob:focus-visible { box-shadow: 0 0 0 2px var(--accent); }
+
 /* ---- Output: a recessed area holding everything the settings produce ---- */
 .output {
   margin: 4px -6px 16px; padding: 10px 10px 12px; border-radius: 7px;
@@ -246,17 +282,6 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
   transition: background 0.15s, opacity 0.15s;
 }
 .pill:hover { background: var(--raise); }
-/* Tempo stepper */
-.tempo { display: inline-flex; align-items: center; height: 32px; border-radius: var(--r); background: var(--panel); }
-.tempo-btn {
-  width: 30px; height: 100%; border: 0; background: transparent; color: var(--muted); cursor: pointer;
-  font: 400 15px/1 var(--font); border-radius: var(--r); user-select: none; transition: color 0.15s, background 0.15s;
-}
-.tempo-btn:hover { color: var(--text); background: var(--raise); }
-.tempo-btn:active { color: var(--accent); }
-.tempo-btn:disabled { color: var(--faint); background: transparent; cursor: default; }
-.tempo-value { display: inline-flex; align-items: baseline; gap: 4px; min-width: 62px; justify-content: center; font: 500 13px var(--mono); font-variant-numeric: tabular-nums; }
-.tempo-unit { font-size: 9px; font-weight: 400; letter-spacing: 0.08em; color: var(--faint); }
 .seq-icon { width: 0; height: 0; border-style: solid; border-width: 5px 0 5px 8px; border-color: transparent transparent transparent currentColor; }
 /* Fixed width, so the tempo control beside it does not jump when Play becomes Stop. */
 #seq { flex: 1; justify-content: center; }

@@ -1,3 +1,4 @@
+import { NEUTRAL_TONE, applyTone, type Tone } from './tone'
 import type { Chord, PitchClass, Quality } from './types'
 
 export type Rgb = { r: number; g: number; b: number } // 0..1, Figma's format
@@ -32,9 +33,10 @@ const TONE: Record<Family, { s: number; l: number }> = {
   suspended: { s: 0.4, l: 0.58 }, // unresolved, neutral
 }
 
-export function chordToHsl(chord: Chord): Hsl {
-  const tone = TONE[FAMILY[chord.quality]]
-  return { h: hueOf(chord.root), s: tone.s, l: tone.l }
+/** The chord's color: hue from the root, tone from the family, then the Tone knobs. */
+export function chordToHsl(chord: Chord, tone: Tone = NEUTRAL_TONE): Hsl {
+  const family = TONE[FAMILY[chord.quality]]
+  return applyTone({ h: hueOf(chord.root), s: family.s, l: family.l }, tone)
 }
 
 export function hslToRgb({ h, s, l }: Hsl): Rgb {
@@ -53,11 +55,11 @@ export function rgbToHex({ r, g, b }: Rgb): string {
   return '#' + to(r) + to(g) + to(b)
 }
 
-export function chordToRgb(chord: Chord): Rgb {
-  return hslToRgb(chordToHsl(chord))
+export function chordToRgb(chord: Chord, tone: Tone = NEUTRAL_TONE): Rgb {
+  return hslToRgb(chordToHsl(chord, tone))
 }
 
-/** Text color that stays readable on top of the swatch. */
-export function labelColorFor(chord: Chord): Rgb {
-  return chordToHsl(chord).l < 0.56 ? { r: 1, g: 1, b: 1 } : { r: 0.06, g: 0.06, b: 0.07 }
+/** Text color that stays readable on top of the swatch (judged after the Tone knobs). */
+export function labelColorFor(chord: Chord, tone: Tone = NEUTRAL_TONE): Rgb {
+  return chordToHsl(chord, tone).l < 0.56 ? { r: 1, g: 1, b: 1 } : { r: 0.06, g: 0.06, b: 0.07 }
 }

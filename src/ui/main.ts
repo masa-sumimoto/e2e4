@@ -4,6 +4,7 @@ import type { CodeToUi, UiToCode } from '../shared/messages'
 import { MAX_CHORDS, parseProgression } from '../shared/parse'
 import { randomProgression, type RandomProgression } from '../shared/random'
 import { DEFAULT_BPM, MAX_BPM, MIN_BPM, clampBpm, stepMs } from '../shared/tempo'
+import { NEUTRAL_TONE, toPercent, type Tone } from '../shared/tone'
 import type { Chord, ChordToken } from '../shared/types'
 import { ChordSynth } from './audio'
 
@@ -14,6 +15,10 @@ const els = {
   sound: $<HTMLButtonElement>('sound'),
   displayChord: $<HTMLDivElement>('display-chord'),
   displayChip: $<HTMLSpanElement>('display-chip'),
+  cutoff: $<HTMLDivElement>('cutoff'),
+  resonance: $<HTMLDivElement>('resonance'),
+  cutoffValue: $<HTMLSpanElement>('cutoff-value'),
+  resonanceValue: $<HTMLSpanElement>('resonance-value'),
   notice: $<HTMLDivElement>('display-notice'),
   noticeTitle: $<HTMLElement>('notice-title'),
   noticeText: $<HTMLSpanElement>('notice-text'),
@@ -45,6 +50,8 @@ let rolled: RandomProgression | null = null // set by the dice, cleared by typin
 let playMode = false // swatch mode: false = Default (editable, silent), true = Play (an instrument)
 let soundMuted = true
 let bpm = DEFAULT_BPM
+let tone: Tone = NEUTRAL_TONE
+let screenChord: Chord | null = null // the chord on the monitor, for repainting its chip
 
 // ---- Language ----
 // Everything visible is worded at render time, so switching language can re-word
@@ -110,8 +117,7 @@ function render(): void {
     const step = `<span class="step">${pad2(index + 1)}</span>`
     if (token.ok) {
       pad.className = 'pad'
-      pad.style.background = rgbToHex(chordToRgb(token.chord))
-      pad.style.color = rgbToHex(labelColorFor(token.chord))
+      paintPad(pad, token.chord)
       pad.innerHTML = `${step}<span class="led"></span><span class="chord"></span>`
       pad.querySelector('.chord')!.textContent = token.chord.label
       pad.title = token.chord.label
@@ -151,6 +157,11 @@ function render(): void {
 
 // ---- Display ----
 
+function paintPad(pad: HTMLElement, chord: Chord): void {
+  pad.style.background = rgbToHex(chordToRgb(chord, tone))
+  pad.style.color = rgbToHex(labelColorFor(chord, tone))
+}
+
 function keyText(): string {
   if (!rolled) return t('custom')
   return `${rolled.tonic} ${t(rolled.mode)} · ${rolled.pattern}`
@@ -166,11 +177,12 @@ function setScreen(text: string, chord: Chord | null, compact: boolean): void {
     el.classList.add('glitch')
   }
   el.style.fontSize = compact ? '16px' : ''
-  els.displayChip.style.background = chord ? rgbToHex(chordToRgb(chord)) : 'transparent'
+  screenChord = chord
+  els.displayChip.style.background = chord ? rgbToHex(chordToRgb(chord, tone)) : 'transparent'
 }
 
 function showDisplay(index: number | null): void {
-  els.displayKey.textContent = keyText()
+  if (paramTimer === null) els.displayKey.textContent = keyText()
   const token = index === null ? undefined : tokens[index]
   if (token && token.ok) {
     setScreen(token.chord.label, token.chord, false)
@@ -389,6 +401,91 @@ function holdToRepeat(button: HTMLButtonElement, direction: 1 | -1): void {
 holdToRepeat(els.bpmDown, -1)
 holdToRepeat(els.bpmUp, 1)
 
+// ---- Tone (cutoff / resonance) ----
+
+// While a knob turns, the monitor's key line shows the values, like the parameter
+// readout on a hardware synth; it returns to the key shortly after.
+let paramTimer: number | null = null
+
+function showParam(): void {
+  els.displayKey.textContent = `CUT ${toPercent(tone.cutoff)} · RES ${toPercent(tone.resonance)}`
+  if (paramTimer !== null) clearTimeout(paramTimer)
+  paramTimer = window.setTimeout(() => {
+    paramTimer = null
+    els.displayKey.textContent = keyText()
+  }, 1200)
+}
+
+/** Recolors the pads and the monitor chip in place (no re-render, so playback is not disturbed). */
+function repaint(): void {
+  tokens.forEach((token, index) => {
+    const pad = els.pads.querySelector<HTMLElement>(`.pad[data-index="${index}"]`)
+    if (pad && token.ok) paintPad(pad, token.chord)
+  })
+  if (screenChord) els.displayChip.style.background = rgbToHex(chordToRgb(screenChord, tone))
+}
+
+function setTone(next: Tone, readout: boolean): void {
+  tone = next
+  showKnob(els.cutoff, els.cutoffValue, toPercent(tone.cutoff))
+  showKnob(els.resonance, els.resonanceValue, toPercent(tone.resonance))
+  synth.setTone(tone)
+  repaint()
+  if (readout) showParam()
+}
+
+function showKnob(knob: HTMLElement, label: HTMLElement, value: number): void {
+  knob.style.setProperty('--v', String(value))
+  knob.setAttribute('aria-valuenow', String(value))
+  label.textContent = String(value)
+}
+
+/**
+ * A knob as in synth plugins: drag up or down (Shift for fine steps), arrow keys,
+ * double-click for the centre. `key` names the Tone value it turns.
+ */
+function makeKnob(knob: HTMLElement, key: keyof Tone): void {
+  const turnTo = (percent: number) => {
+    const value = Math.min(100, Math.max(0, Math.round(percent))) / 100
+    setTone({ ...tone, [key]: value }, true)
+  }
+  let startY = 0
+  let startValue = 0
+  knob.addEventListener('pointerdown', (e) => {
+    knob.setPointerCapture(e.pointerId)
+    knob.classList.add('dragging')
+    startY = e.clientY
+    startValue = toPercent(tone[key])
+    // No focus() here: a scripted focus counts as keyboard focus and would show the ring.
+  })
+  knob.addEventListener('pointermove', (e) => {
+    if (!knob.hasPointerCapture(e.pointerId)) return
+    const perPixel = e.shiftKey ? 0.2 : 0.8 // ~125px for the full range
+    turnTo(startValue + (startY - e.clientY) * perPixel)
+  })
+  const end = (e: PointerEvent) => {
+    if (knob.hasPointerCapture(e.pointerId)) knob.releasePointerCapture(e.pointerId)
+    knob.classList.remove('dragging')
+  }
+  knob.addEventListener('pointerup', end)
+  knob.addEventListener('pointercancel', end)
+  knob.addEventListener('dblclick', () => turnTo(50))
+  knob.addEventListener('keydown', (e) => {
+    const now = toPercent(tone[key])
+    const step = e.shiftKey ? 10 : 1
+    const next =
+      e.key === 'ArrowUp' || e.key === 'ArrowRight' ? now + step :
+      e.key === 'ArrowDown' || e.key === 'ArrowLeft' ? now - step :
+      e.key === 'PageUp' ? now + 10 : e.key === 'PageDown' ? now - 10 :
+      e.key === 'Home' ? 0 : e.key === 'End' ? 100 : null
+    if (next === null) return
+    e.preventDefault()
+    turnTo(next)
+  })
+}
+makeKnob(els.cutoff, 'cutoff')
+makeKnob(els.resonance, 'resonance')
+
 // ---- Dice ----
 
 els.random.addEventListener('click', () => {
@@ -424,7 +521,7 @@ els.modePlay.addEventListener('click', () => setPlayMode(true))
 els.create.addEventListener('click', () => {
   const chords = validChords()
   if (chords.length === 0) return
-  post({ type: 'create-swatches', chords, source: chords.map((c) => c.label).join(' ') })
+  post({ type: 'create-swatches', chords, source: chords.map((c) => c.label).join(' '), tone })
 })
 
 els.input.addEventListener('input', () => {
@@ -470,4 +567,5 @@ new ResizeObserver(() => {
 
 setPlayMode(false)
 setBpm(DEFAULT_BPM)
+setTone(NEUTRAL_TONE, false)
 setLang(lang, false)

@@ -4,6 +4,7 @@
 import { chordToRgb, labelColorFor } from './shared/color'
 import { isLang } from './shared/i18n'
 import { LANG_KEY, type CodeToUi, type UiToCode } from './shared/messages'
+import { normalizeTone, type Tone } from './shared/tone'
 import { LEGACY_SWATCH_KEY, SWATCH_NAMESPACE, SWATCH_SHARED_KEY, decodeSwatch, encodeSwatch } from './shared/swatchData'
 import { MAX_CHORDS } from './shared/parse'
 import type { Chord } from './shared/types'
@@ -27,7 +28,7 @@ async function loadLabelFont(): Promise<boolean> {
   }
 }
 
-function createSwatch(chord: Chord, withLabel: boolean): FrameNode {
+function createSwatch(chord: Chord, tone: Tone, withLabel: boolean): FrameNode {
   // A frame (not a rectangle) so the chord name can sit inside it.
   const swatch = figma.createFrame()
   swatch.name = chord.label
@@ -38,7 +39,7 @@ function createSwatch(chord: Chord, withLabel: boolean): FrameNode {
   swatch.primaryAxisSizingMode = 'FIXED'
   swatch.counterAxisSizingMode = 'FIXED'
   swatch.cornerRadius = 14
-  swatch.fills = [{ type: 'SOLID', color: chordToRgb(chord) }]
+  swatch.fills = [{ type: 'SOLID', color: chordToRgb(chord, tone) }]
 
   // Invisible data on the node: this, not the layer name or color, is what makes it play.
   swatch.setSharedPluginData(SWATCH_NAMESPACE, SWATCH_SHARED_KEY, encodeSwatch(chord))
@@ -48,13 +49,13 @@ function createSwatch(chord: Chord, withLabel: boolean): FrameNode {
     text.fontName = LABEL_FONT
     text.fontSize = 14
     text.characters = chord.label
-    text.fills = [{ type: 'SOLID', color: labelColorFor(chord) }]
+    text.fills = [{ type: 'SOLID', color: labelColorFor(chord, tone) }]
     swatch.appendChild(text)
   }
   return swatch
 }
 
-async function createSwatches(chords: Chord[], source: string): Promise<void> {
+async function createSwatches(chords: Chord[], source: string, tone: Tone): Promise<void> {
   const list = chords.slice(0, MAX_CHORDS)
   if (list.length === 0) {
     post({ type: 'status', key: 'statusNeedProgression' })
@@ -72,7 +73,7 @@ async function createSwatches(chords: Chord[], source: string): Promise<void> {
   frame.cornerRadius = 20
   frame.fills = [{ type: 'SOLID', color: { r: 0.055, g: 0.055, b: 0.063 } }]
 
-  for (const chord of list) frame.appendChild(createSwatch(chord, withLabel))
+  for (const chord of list) frame.appendChild(createSwatch(chord, tone, withLabel))
 
   figma.currentPage.appendChild(frame)
   const center = figma.viewport.center
@@ -142,7 +143,7 @@ figma.ui.onmessage = async (message: UiToCode) => {
   if (message.type === 'resize') {
     figma.ui.resize(PANEL_WIDTH, Math.max(120, Math.min(900, Math.round(message.height))))
   } else if (message.type === 'create-swatches') {
-    await createSwatches(message.chords, message.source)
+    await createSwatches(message.chords, message.source, normalizeTone(message.tone))
   } else if (message.type === 'set-play-mode') {
     playMode = message.on
     if (playMode && figma.currentPage.selection.length > 0) figma.currentPage.selection = []

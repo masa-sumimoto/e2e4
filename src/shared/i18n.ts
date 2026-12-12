@@ -8,7 +8,9 @@ export const LANGS: Lang[] = ['en', 'ja']
 const en = {
   progression: 'Progression',
   output: 'Output',
-  tempoLabel: 'Tempo',
+  tempoTone: 'Tempo & Tone',
+  cutoff: 'Cutoff: brightness of the sound and the colors. Drag up or down (Shift for fine steps); double-click to reset.',
+  resonance: 'Resonance: sharpness of the sound, vividness of the colors. Drag up or down (Shift for fine steps); double-click to reset.',
   placeholder: 'e.g. Am F C G',
   random: 'Random progression',
   help: 'Type chords, or roll the dice. Tap a pad to hear it.',
@@ -54,7 +56,9 @@ export type MessageKey = keyof typeof en
 const ja: Record<MessageKey, string> = {
   progression: 'コード進行',
   output: '出力',
-  tempoLabel: 'テンポ',
+  tempoTone: 'テンポ & トーン',
+  cutoff: 'カットオフ：音と色の明るさ。上下にドラッグ（Shift で細かく）、ダブルクリックで中央に戻ります。',
+  resonance: 'レゾナンス：音のクセと色の鮮やかさ。上下にドラッグ（Shift で細かく）、ダブルクリックで中央に戻ります。',
   placeholder: '例: Am F C G',
   random: 'ランダムな進行',
   help: 'コードを入力するか、サイコロを振ってください。パッドを押すと鳴ります。',
