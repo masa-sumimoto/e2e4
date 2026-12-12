@@ -8,6 +8,9 @@ import type { Chord } from '../shared/types'
  * iframe, so enable() must run from a click; after that, selection-triggered
  * plays keep working (verified in the v0.0 spike).
  */
+/** Peak level of one chord (before the filter). Raised from 0.16 (about +9 dB); measured peaks stay near 0.5 at worst, and the limiter guards the rest. */
+const PEAK = 0.45
+
 export class ChordSynth {
   private ctx: AudioContext | null = null
   private muted = true
@@ -15,6 +18,7 @@ export class ChordSynth {
   // also reshapes chords that are still ringing (a filter sweep).
   private filter: BiquadFilterNode | null = null
   private makeup: GainNode | null = null
+  private limiter: DynamicsCompressorNode | null = null
   private tone: Tone = NEUTRAL_TONE
 
   get state(): AudioContextState | 'off' {
@@ -28,8 +32,18 @@ export class ChordSynth {
       this.filter = this.ctx.createBiquadFilter()
       this.filter.type = 'lowpass'
       this.makeup = this.ctx.createGain()
+      // A limiter at the very end: only the loudest moments (overlapping chords in
+      // step playback, high resonance) are pulled down, so the level can stay high
+      // without clipping.
+      this.limiter = this.ctx.createDynamicsCompressor()
+      this.limiter.threshold.value = -6
+      this.limiter.knee.value = 6
+      this.limiter.ratio.value = 12
+      this.limiter.attack.value = 0.003
+      this.limiter.release.value = 0.25
       this.filter.connect(this.makeup)
-      this.makeup.connect(this.ctx.destination)
+      this.makeup.connect(this.limiter)
+      this.limiter.connect(this.ctx.destination)
       this.applyTone(0)
     }
     this.muted = false
@@ -77,7 +91,7 @@ export class ChordSynth {
     const now = ctx.currentTime
     const master = ctx.createGain()
     master.gain.setValueAtTime(0.0001, now)
-    master.gain.exponentialRampToValueAtTime(0.16, now + 0.03)
+    master.gain.exponentialRampToValueAtTime(PEAK, now + 0.03)
     const ring = Math.max(0.4, Math.min(2.2, ringSec))
     master.gain.exponentialRampToValueAtTime(0.0001, now + ring)
     master.connect(this.filter ?? ctx.destination)

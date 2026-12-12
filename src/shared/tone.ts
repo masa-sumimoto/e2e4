@@ -68,7 +68,7 @@ export function resonanceQ(resonance: number): number {
 
 /** Gain that offsets the resonant peak, so turning resonance up does not just get louder. */
 export function resonanceMakeup(resonance: number): number {
-  return 1 / (1 + (resonanceQ(resonance) - Q_MIN) * 0.12)
+  return 1 / (1 + (resonanceQ(resonance) - Q_MIN) * 0.05)
 }
 
 /** 0..1 -> the 0..100 shown on the panel. */
