@@ -33,14 +33,14 @@
 
 ## ③ 申請（本人が操作）
 
-- [ ] Figma アカウントの 2 段階認証
-- [ ] Plugins → Development → Publish
-- [ ] 発行された正式な ID を `manifest.json` の `id` に反映して再ビルド
-- [ ] サポート連絡先：個人側のもの（Color Scale Z と揃える）。`support@xpadding.com` は使わない
+- [x] Figma アカウントの 2 段階認証
+- [x] Plugins → Development → Publish（2026-12-12 申請。カテゴリー：デザインツール → 楽しくて創造的）
+- [x] 発行された正式な ID（1713557078260047204）を `manifest.json` の `id` に反映して再ビルド
+- [x] サポート連絡先：個人のアドレス（Color Scale Z と同じ）。将来 XPADDING 系に切り替えるなら 2 本同時に
 - [ ] 審査待ち（初回は数日〜1週間程度のことが多い）
 
 ## ④ 公開後
 
-- [ ] masa-sumimoto.com の制作実績に追加
+- [ ] xpadding.com の works に追加（masa-sumimoto.com は閉じて xpadding.com にリダイレクト済み）。下書きは xpadding.com 側で用意済み
 - [ ] brain の `projects/e2e4/README.md` を更新（表記ルール・公開日・リンク）
 - [ ] 告知（任意）
